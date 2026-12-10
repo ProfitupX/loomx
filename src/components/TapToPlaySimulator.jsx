@@ -27,27 +27,27 @@ export default function TapToPlaySimulator({ selectedSong, dedicationName }) {
       id="how-it-works"
       className="py-12 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto"
     >
-      <div className="rounded-3xl sm:rounded-[36px] border border-[#191716]/12 bg-white text-[#191716] p-5 sm:p-10 lg:p-14 overflow-hidden lux-card">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-8 pb-5 border-b border-[#191716]/10">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#1DB954]/12 px-3.5 py-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#1DB954] animate-ping" />
-            <span className="text-xs font-medium text-[#15803D]">
+      <div className="rounded-3xl sm:rounded-[36px] border border-[#141218]/10 bg-white text-[#141218] p-5 sm:p-10 lg:p-14 overflow-hidden lux-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-8 pb-5 border-b border-[#141218]/10">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#EFE7FA] px-3.5 py-1.5">
+            <span className="w-2 h-2 rounded-full bg-[#5E33B8] animate-ping" />
+            <span className="text-xs font-semibold text-[#5E33B8]">
               How It Plays
             </span>
           </div>
-          <span className="text-xs text-[#191716]/60">
+          <span className="text-xs text-[#141218]/60">
             Works on iPhone &amp; Android • No app needed
           </span>
         </div>
 
         <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div className="lg:col-span-6 min-w-0 space-y-6">
-            <h2 className="font-serif text-3xl sm:text-5xl font-semibold leading-[1.06] tracking-tight text-[#191716]">
+            <h2 className="font-serif text-3xl sm:text-5xl font-semibold leading-[1.06] tracking-tight text-[#141218]">
               Tap any phone.{' '}
-              <span className="italic text-[#15803D] font-normal">Your song</span>{' '}
+              <span className="italic text-[#5E33B8] font-normal">Your song</span>{' '}
               plays right away.
             </h2>
-            <p className="text-[#191716]/70 text-sm sm:text-base leading-relaxed max-w-xl">
+            <p className="text-[#141218]/70 text-sm sm:text-base leading-relaxed max-w-xl">
               Hold any iPhone or Android phone near the tee for 1 second. Your chosen Spotify song opens on screen right away so you can listen together with your favorite people.
             </p>
 
@@ -59,10 +59,10 @@ export default function TapToPlaySimulator({ selectedSong, dedicationName }) {
               ].map((step) => (
                 <div
                   key={step.title}
-                  className="rounded-2xl border border-[#191716]/10 bg-[#FAF6EE] p-4"
+                  className="rounded-2xl border border-[#141218]/10 bg-[#FAF6F0] p-4"
                 >
-                  <h3 className="font-sans font-semibold text-sm text-[#191716]">{step.title}</h3>
-                  <p className="text-xs text-[#191716]/65 mt-1 leading-relaxed">{step.desc}</p>
+                  <h3 className="font-sans font-semibold text-sm text-[#141218]">{step.title}</h3>
+                  <p className="text-xs text-[#141218]/65 mt-1 leading-relaxed">{step.desc}</p>
                 </div>
               ))}
             </div>
@@ -71,13 +71,13 @@ export default function TapToPlaySimulator({ selectedSong, dedicationName }) {
               <button
                 type="button"
                 onClick={triggerTap}
-                className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#191716] hover:bg-[#1DB954] text-white hover:text-[#191716] font-sans font-semibold text-sm px-6 py-3.5 transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#141218] hover:bg-[#5E33B8] text-white font-sans font-semibold text-sm px-6 py-3.5 transition-colors cursor-pointer"
               >
                 <Smartphone className="w-4 h-4" />
                 {tapped ? 'Tap Again' : 'Test Phone Tap'}
               </button>
-              <span className="inline-flex items-center gap-1.5 text-xs text-[#191716]/65">
-                <Users className="w-4 h-4 text-[#1DB954]" />
+              <span className="inline-flex items-center gap-1.5 text-xs text-[#141218]/65">
+                <Users className="w-4 h-4 text-[#5E33B8]" />
                 Wash-safe • No battery needed
               </span>
             </div>

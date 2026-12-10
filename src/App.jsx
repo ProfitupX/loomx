@@ -4,13 +4,13 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
-  Clock,
   Eye,
   Flame,
   Heart,
-  Music,
+  RefreshCw,
   ShieldCheck,
   ShoppingBag,
+  Sparkles,
   Star,
   Truck,
   Users,
@@ -29,13 +29,10 @@ import {
 } from './data/productData';
 import { fetchStorefrontData } from './lib/loomxApi';
 import {
-  AtelierSeal,
-  FineLineFlourish,
-  RetroSparkle,
-  VinylDisc,
-  RetroCassetteIllustration,
+  AfterglowAsterisk,
+  AcidSquiggleRibbon,
+  NewDropCircularSticker,
   SoundWaveBars,
-  RetroGlobeWireframe,
 } from './components/RetroIllustrations';
 import TapToPlaySimulator from './components/TapToPlaySimulator';
 import CheckoutWorkflow from './components/CheckoutWorkflow';
@@ -50,7 +47,7 @@ export default function App() {
       return 'admin';
     }
     return 'product';
-  }); // 'product' | 'checkout' | 'admin'
+  });
   const [isBagOpen, setIsBagOpen] = useState(false);
 
   const [storeSettings, setStoreSettings] = useState(null);
@@ -62,12 +59,17 @@ export default function App() {
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedBundle, setSelectedBundle] = useState(BUNDLES[0]);
-  const [selectedSize, setSelectedSize] = useState(SIZES[2]); // Default L
+  const [selectedSize, setSelectedSize] = useState(SIZES[2]);
   const [selectedSong, setSelectedSong] = useState(SONG_PRESETS[0]);
   const [customSpotifyUrl, setCustomSpotifyUrl] = useState('');
   const [dedicationName, setDedicationName] = useState('');
   const [dedicationNote, setDedicationNote] = useState('');
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
+
+  const [secondsLeft, setSecondsLeft] = useState(2 * 3600 + 47 * 60 + 19);
+  const [liveViewers, setLiveViewers] = useState(24);
+  const [recentOrderIdx, setRecentOrderIdx] = useState(0);
+  const [showSocialToast, setShowSocialToast] = useState(true);
 
   const loadStorefront = async () => {
     const res = await fetchStorefrontData();
@@ -98,11 +100,6 @@ export default function App() {
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
-
-  const [secondsLeft, setSecondsLeft] = useState(2 * 3600 + 47 * 60 + 19);
-  const [liveViewers, setLiveViewers] = useState(24);
-  const [recentOrderIdx, setRecentOrderIdx] = useState(0);
-  const [showSocialToast, setShowSocialToast] = useState(true);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -160,6 +157,10 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const scrollToConfigurator = () => {
+    document.getElementById('buy-configurator')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   if (view === 'admin') {
     return <AdminPanel onExitAdmin={goToProduct} onDataMutated={loadStorefront} />;
   }
@@ -168,29 +169,53 @@ export default function App() {
   const realPriceDisplay = storeSettings?.real_price ?? PRODUCT.realPrice;
   const currentRecent = RECENT_ORDERS[recentOrderIdx];
 
+  const moodCards = [
+    {
+      songId: 'kanimaa',
+      label: 'Couple Vibe',
+      bg: 'bg-[#D9C7F5]',
+      img: '/images/tee-back.png',
+      tag: 'Kanimaa',
+    },
+    {
+      songId: 'manasilaayo',
+      label: 'Squad Vibe',
+      bg: 'bg-[#F896C8]',
+      img: '/images/tee-front.png',
+      tag: 'Manasilaayo',
+    },
+    {
+      songId: 'nee-kavithaigala',
+      label: 'Love Mood',
+      bg: 'bg-[#D2F836]',
+      img: '/images/tee-back.png',
+      tag: 'Nee Kavithaigala',
+    },
+  ];
+
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#F6F1E8] text-[#191716] luxury-grain pb-20 md:pb-0">
-      {/* 1. SIMPLE ANNOUNCEMENT BAR */}
-      <div className="bg-[#EFE8DB] text-[#191716] py-2 overflow-hidden border-b border-[#191716]/10">
-        <div className="animate-marquee flex items-center gap-8 text-xs font-medium whitespace-nowrap">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#FAF6F0] text-[#141218] luxury-grain pb-36 md:pb-0">
+      {/* 1. AFTERGLOW-STYLE DEEP VIOLET ANNOUNCEMENT BAR */}
+      <div className="bg-[#5E33B8] text-white py-2 overflow-hidden">
+        <div className="animate-marquee flex items-center gap-8 text-[11px] sm:text-xs font-medium tracking-wide whitespace-nowrap">
           {[...Array(2)].map((_, loopIdx) => (
             <div key={loopIdx} className="flex items-center gap-8">
-              <span className="text-[#15803D] font-semibold">Loomx® Spotify Smart Tee</span>
-              <span className="text-[#191716]/30">•</span>
-              <span>Offer Price ₹999 (Real Price ₹1,199)</span>
-              <span className="text-[#191716]/30">•</span>
-              <span className="text-[#15803D] font-semibold">50% UPI + 50% Cash on Delivery</span>
-              <span className="text-[#191716]/30">•</span>
-              <span>Play Trending Tamil &amp; Favorite Songs With One Tap</span>
-              <span className="text-[#191716]/30">•</span>
+              <span>FREE SHIPPING ACROSS INDIA</span>
+              <span className="text-[#D2F836]">✦</span>
+              <span>OFFER PRICE ₹{offerPriceDisplay} (REAL PRICE ₹{realPriceDisplay})</span>
+              <span className="text-[#D2F836]">✦</span>
+              <span>50% UPI + 50% CASH ON DELIVERY</span>
+              <span className="text-[#D2F836]">✦</span>
+              <span>240 GSM SPOTIFY SMARTWEAR</span>
+              <span className="text-[#D2F836]">✦</span>
             </div>
           ))}
         </div>
       </div>
 
-      {/* 2. PROMINENT BRAND HEADER (BIG CRISP LOOMX LOGO) */}
-      <header className="sticky top-0 z-40 bg-[#F6F1E8]/92 backdrop-blur-md border-b border-[#191716]/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 sm:h-20 flex items-center justify-between gap-4">
+      {/* 2. CLEAN CREAM EDITORIAL HEADER */}
+      <header className="sticky top-0 z-40 bg-[#FAF6F0]/92 backdrop-blur-md border-b border-[#141218]/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={goToProduct}
@@ -205,25 +230,22 @@ export default function App() {
           </button>
 
           {view === 'product' ? (
-            <nav className="hidden md:flex items-center gap-8 font-sans font-medium text-sm text-[#191716]/75">
-              <a href="#product-drop" className="hover:text-[#191716] transition-colors">
-                The Tee
+            <nav className="hidden md:flex items-center gap-8 font-sans font-medium text-sm text-[#141218]/75">
+              <a href="#buy-configurator" className="hover:text-[#5E33B8] transition-colors">
+                Shop Drop
               </a>
-              <a href="#how-it-works" className="hover:text-[#191716] transition-colors">
+              <a href="#vibe-moods" className="hover:text-[#5E33B8] transition-colors">
+                Tamil Vibes
+              </a>
+              <a href="#how-it-works" className="hover:text-[#5E33B8] transition-colors">
                 How It Plays
               </a>
-              <a href="#vibe-check" className="hover:text-[#191716] transition-colors">
-                For Couples
-              </a>
-              <a href="#reviews" className="hover:text-[#191716] transition-colors">
+              <a href="#reviews" className="hover:text-[#5E33B8] transition-colors">
                 Reviews
-              </a>
-              <a href="#faq" className="hover:text-[#191716] transition-colors">
-                FAQ
               </a>
             </nav>
           ) : (
-            <span className="hidden md:inline-block text-sm font-medium text-[#191716]/65">
+            <span className="hidden md:inline-block text-sm font-medium text-[#141218]/65">
               Secure Checkout
             </span>
           )}
@@ -232,7 +254,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsBagOpen(true)}
-              className="inline-flex items-center gap-2 rounded-full border border-[#191716]/20 bg-white hover:border-[#191716] px-4 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full border border-[#141218]/20 bg-white hover:border-[#5E33B8] px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer"
               aria-label="Open shopping bag"
             >
               <ShoppingBag className="w-4 h-4" />
@@ -242,17 +264,17 @@ export default function App() {
               <button
                 type="button"
                 onClick={goToCheckout}
-                className="hidden sm:inline-flex items-center gap-2 rounded-full bg-[#191716] hover:bg-[#1DB954] text-white hover:text-[#191716] px-5 py-2.5 font-sans font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#141218] hover:bg-[#5E33B8] text-white px-4 sm:px-5 py-2 sm:py-2.5 font-sans font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
               >
                 <span>Buy Now</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
         </div>
       </header>
 
-      {/* ROUTE SWITCHER: PRODUCT PAGE vs. CHECKOUT WORKFLOW */}
+      {/* ROUTE SWITCHER */}
       {view === 'checkout' ? (
         <CheckoutWorkflow
           settings={storeSettings}
@@ -267,181 +289,249 @@ export default function App() {
         />
       ) : (
         <main id="top" className="w-full max-w-full overflow-hidden">
-          {/* 3. HERO SINGLE-PRODUCT LUXURY SHOWCASE */}
-          <section
-            id="product-drop"
-            className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-12"
-          >
-            {/* Subtle Scarcity & Live Collectors Strip */}
-            <div className="mb-6 sm:mb-8 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#191716]/10 bg-white/80 backdrop-blur-sm px-4 py-2.5">
-              <div className="flex items-center gap-2 text-xs sm:text-sm">
-                <span className="inline-flex h-2 w-2 rounded-full bg-[#1DB954] animate-ping" />
-                <span className="text-[#191716]/70">Limited Drop closes in</span>
-                <span className="font-semibold text-[#191716]">
-                  {hrs}h {mins}m {secs}s
-                </span>
+          {/* 3. AFTERGLOW-INSPIRED FULL-WIDTH LAVENDER / VIOLET HERO BANNER */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7">
+            <div className="relative rounded-[28px] sm:rounded-[36px] overflow-hidden bg-gradient-to-br from-[#F0E8FA] via-[#DCC9F6] to-[#9E6EEB] p-6 sm:p-10 lg:p-12 lux-card">
+              {/* Custom Retro Graphics (Asterisk + Acid Lime Drop Sticker) */}
+              <div className="absolute top-6 left-[42%] opacity-85 pointer-events-none hidden sm:block animate-float">
+                <AfterglowAsterisk color="#F451A4" className="w-20 h-20" />
               </div>
-              <div className="flex items-center gap-4 text-xs sm:text-sm text-[#191716]/70">
-                <span className="inline-flex items-center gap-1.5">
-                  <Eye className="w-3.5 h-3.5 text-[#1DB954]" />
-                  {liveViewers} viewing now
-                </span>
-                <span className="hidden sm:inline-flex items-center gap-1">
-                  <Star className="w-3.5 h-3.5 fill-[#1DB954] text-[#1DB954]" />
-                  {PRODUCT.rating} ({PRODUCT.reviewCount.toLocaleString()} reviews)
-                </span>
+              <div className="absolute -bottom-6 right-6 opacity-45 pointer-events-none hidden lg:block">
+                <AfterglowAsterisk color="#F451A4" className="w-28 h-28" />
               </div>
-            </div>
 
-            <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-              {/* LEFT COLUMN: Clear Headline + Warm Ivory Product Gallery */}
-              <div className="lg:col-span-6 min-w-0 w-full space-y-5">
-                <div className="relative space-y-3">
-                  <div className="inline-flex items-center gap-2 text-xs font-medium text-[#15803D]">
-                    <Music className="w-3.5 h-3.5" />
-                    <span>240 GSM Oversized Smartwear</span>
+              <div className="relative z-10 grid lg:grid-cols-12 gap-8 items-center">
+                {/* Left Editorial Title Block */}
+                <div className="lg:col-span-6 space-y-5 text-[#141218]">
+                  <div className="inline-flex items-center gap-2 rounded-full bg-white/75 backdrop-blur-sm px-3.5 py-1.5 text-xs font-semibold text-[#5E33B8]">
+                    <span className="w-2 h-2 rounded-full bg-[#1DB954] animate-ping" />
+                    <span>240 GSM Smartwear • {liveViewers} viewing now</span>
                   </div>
 
-                  <h1 className="font-serif text-[2.35rem] sm:text-5xl xl:text-[3.65rem] font-semibold leading-[1.03] tracking-tight text-[#191716]">
-                    Wear the{' '}
-                    <span className="relative inline-block italic font-normal text-[#191716]">
-                      favorite song
-                      <FineLineFlourish className="w-full h-2.5 -mt-0.5" color="#1DB954" />
-                    </span>{' '}
-                    you share together.
+                  <h1 className="font-sans font-extrabold uppercase tracking-tight leading-[0.92] text-[2.45rem] sm:text-5xl lg:text-6xl">
+                    WEAR WHAT
+                    <br />
+                    PLAYS
+                    <br />
+                    <span className="font-serif italic font-semibold lowercase text-[2.95rem] sm:text-6xl lg:text-7xl text-[#5E33B8] tracking-normal">
+                      your song.
+                    </span>
                   </h1>
 
-                  <p className="text-sm sm:text-base text-[#191716]/70 max-w-lg leading-relaxed">
-                    Soft 240 GSM heavyweight cotton tee made for music lovers. Tap any phone on the tee to play a Spotify song with your favorite people.
+                  <p className="text-sm sm:text-base text-[#141218]/80 max-w-md leading-relaxed">
+                    Soft 240 GSM oversized cotton tee. Tap any phone on the tee to play your Spotify song with your favorite people.
                   </p>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={scrollToConfigurator}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#141218] hover:bg-[#5E33B8] text-white font-sans font-semibold text-sm px-6 py-3.5 transition-colors cursor-pointer"
+                    >
+                      <span>Shop the drop — ₹{offerPriceDisplay}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={goToCheckout}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#D2F836] hover:bg-white text-[#141218] font-sans font-bold text-sm px-5 py-3.5 transition-colors cursor-pointer"
+                    >
+                      <span>Pay ₹{formattedAdvance} (50% COD)</span>
+                    </button>
+                  </div>
                 </div>
 
-                {/* Light Warm Ivory Gallery Frame */}
-                <div className="relative rounded-3xl border border-[#191716]/12 bg-white p-3 sm:p-4 lux-card overflow-hidden">
-                  <div className="relative aspect-[3/3.65] rounded-2xl overflow-hidden bg-[#EFE8DB]">
-                    <AnimatePresence mode="wait">
-                      <motion.img
-                        key={PRODUCT.images[activeImageIdx].id}
-                        src={PRODUCT.images[activeImageIdx].src}
-                        alt={PRODUCT.images[activeImageIdx].caption}
-                        initial={{ opacity: 0, scale: 0.985 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 1.015 }}
-                        transition={{ duration: 0.3 }}
-                        className="w-full h-full object-cover object-top"
-                      />
-                    </AnimatePresence>
-
-                    <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                      <span className="rounded-full bg-white/90 backdrop-blur-md border border-[#191716]/10 text-[#191716] px-3 py-1 text-xs font-medium">
-                        240 GSM Cotton
-                      </span>
-                      <span className="rounded-full bg-[#1DB954] text-white px-3 py-1 text-xs font-semibold">
-                        50% COD
-                      </span>
-                    </div>
-
-                    <div className="absolute top-3 right-3 w-20 h-20 sm:w-22 sm:h-22">
-                      <AtelierSeal
-                        top="Offer"
-                        main={`₹${offerPriceDisplay}`}
-                        bottom={`₹${realPriceDisplay}`}
-                        className="w-full h-full"
-                      />
-                    </div>
-
-                    <div className="absolute bottom-3 inset-x-3 rounded-xl bg-white/90 backdrop-blur-md border border-[#191716]/10 px-4 py-2.5 flex items-center justify-between gap-2 text-[#191716]">
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#15803D]">
-                          {PRODUCT.images[activeImageIdx].label}
-                        </p>
-                        <p className="text-xs text-[#191716]/70 truncate">
-                          {PRODUCT.images[activeImageIdx].caption}
-                        </p>
-                      </div>
-                      <SoundWaveBars active count={9} />
-                    </div>
+                {/* Right Lookbook Cutout Pair */}
+                <div className="lg:col-span-6 relative">
+                  <div className="absolute -top-3 right-1 sm:right-3 z-20">
+                    <NewDropCircularSticker
+                      top="OFFER"
+                      price={`₹${offerPriceDisplay}`}
+                      bottom={`WAS ₹${realPriceDisplay}`}
+                      className="w-20 h-20 sm:w-24 sm:h-24"
+                    />
                   </div>
 
-                  {/* Front / Back Switcher on Warm Cream */}
-                  <div className="grid grid-cols-2 gap-2.5 mt-3">
-                    {PRODUCT.images.map((img, idx) => (
-                      <button
-                        key={img.id}
-                        type="button"
-                        onClick={() => setActiveImageIdx(idx)}
-                        className={`flex items-center gap-2.5 rounded-xl border p-2 text-left transition cursor-pointer min-w-0 ${
-                          activeImageIdx === idx
-                            ? 'border-[#191716] bg-[#FAF6EE] text-[#191716]'
-                            : 'border-[#191716]/12 bg-white text-[#191716]/65 hover:border-[#191716]/40'
-                        }`}
-                      >
-                        <img
-                          src={img.src}
-                          alt={img.label}
-                          className="w-11 h-11 rounded-lg object-cover object-top shrink-0 border border-[#191716]/10"
-                        />
-                        <div className="min-w-0">
-                          <p className="font-sans font-semibold text-xs truncate">{img.label}</p>
-                          <p className="text-[11px] text-[#15803D] font-medium">View angle</p>
-                        </div>
-                      </button>
-                    ))}
+                  <div className="grid grid-cols-2 gap-3 sm:gap-4 items-end">
+                    <div className="rounded-2xl overflow-hidden bg-white/40 backdrop-blur-sm border border-white/60 shadow-lg aspect-[3/3.9]">
+                      <img
+                        src="/images/tee-back.png"
+                        alt="Loomx Spotify Smart Tee Back View"
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </div>
+                    <div className="rounded-2xl overflow-hidden bg-white/40 backdrop-blur-sm border border-white/60 shadow-lg aspect-[3/3.9] translate-y-2 sm:translate-y-4">
+                      <img
+                        src="/images/tee-front.png"
+                        alt="Loomx Spotify Smart Tee Fit View"
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
+            </div>
+          </section>
 
-              {/* RIGHT COLUMN: Luxury Product Configurator */}
+          {/* 4. 3-COLUMN MINIMALIST ICON TRUST BAR (LIKE AFTERGLOW) */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+            <div className="grid grid-cols-1 sm:grid-cols-3 border-y border-[#141218]/12 divide-y sm:divide-y-0 sm:divide-x divide-[#141218]/12 py-5 bg-[#FAF6F0]">
+              <div className="flex items-center justify-center gap-3 py-3 sm:py-1 px-4">
+                <Truck className="w-5 h-5 text-[#5E33B8] shrink-0" />
+                <div className="text-left">
+                  <p className="text-xs font-bold uppercase tracking-wide">Free Shipping</p>
+                  <p className="text-xs text-[#141218]/65">Fast Pan-India Delivery</p>
+                </div>
+              </div>
+              <div className="flex items-center justify-center gap-3 py-3 sm:py-1 px-4">
+                <RefreshCw className="w-5 h-5 text-[#5E33B8] shrink-0" />
+                <div className="text-left">
+                  <p className="text-xs font-bold uppercase tracking-wide">50% Cash on Delivery</p>
+                  <p className="text-xs text-[#141218]/65">Pay half now, half at door</p>
+                </div>
+              </div>
+              <div className="flex items-center justify-center gap-3 py-3 sm:py-1 px-4">
+                <ShieldCheck className="w-5 h-5 text-[#5E33B8] shrink-0" />
+                <div className="text-left">
+                  <p className="text-xs font-bold uppercase tracking-wide">240 GSM Quality</p>
+                  <p className="text-xs text-[#141218]/65">Soft heavyweight cotton</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 5. "FRESH DROP." + INTERACTIVE SINGLE-PRODUCT CONFIGURATOR */}
+          <section
+            id="buy-configurator"
+            className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16"
+          >
+            <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+              {/* LEFT: AFTERGLOW "FRESH DROP." + TWIN PASTEL-FRAMED TEE CARDS */}
+              <div className="lg:col-span-6 space-y-6 min-w-0 w-full">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#5E33B8]">
+                      Limited Drop • {hrs}h {mins}m {secs}s Left
+                    </p>
+                    <h2 className="font-sans text-3xl sm:text-4xl font-extrabold uppercase tracking-tight leading-none mt-1">
+                      FRESH{' '}
+                      <span className="font-serif italic font-normal lowercase text-4xl sm:text-5xl text-[#5E33B8]">
+                        arrivals.
+                      </span>
+                    </h2>
+                  </div>
+                </div>
+
+                {/* Twin Pastel Product Cards (Lilac + Acid Lime like Afterglow!) */}
+                <div className="grid grid-cols-2 gap-3.5 sm:gap-5">
+                  {PRODUCT.images.map((img, idx) => {
+                    const isSelected = activeImageIdx === idx;
+                    const pastelBg = idx === 0 ? 'bg-[#D9C7F5]' : 'bg-[#D2F836]';
+                    return (
+                      <div
+                        key={img.id}
+                        onClick={() => setActiveImageIdx(idx)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => e.key === 'Enter' && setActiveImageIdx(idx)}
+                        className="group cursor-pointer space-y-2.5"
+                      >
+                        <div
+                          className={`relative rounded-2xl overflow-hidden p-2.5 sm:p-3 transition-all ${pastelBg} ${
+                            isSelected ? 'ring-2 ring-[#141218] shadow-md' : 'opacity-90 hover:opacity-100'
+                          }`}
+                        >
+                          <div className="rounded-xl overflow-hidden aspect-[3/3.6] bg-[#FAF6F0]">
+                            <img
+                              src={img.src}
+                              alt={img.caption}
+                              className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                            />
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between gap-1 px-0.5">
+                          <div className="min-w-0">
+                            <p className="font-sans font-bold text-xs sm:text-sm truncate">
+                              {img.label}
+                            </p>
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="font-bold text-xs sm:text-sm text-[#5E33B8]">
+                                ₹{offerPriceDisplay}
+                              </span>
+                              <span className="text-[11px] line-through text-[#141218]/45">
+                                ₹{realPriceDisplay}
+                              </span>
+                            </div>
+                          </div>
+                          <Heart
+                            className={`w-4 h-4 shrink-0 ${
+                              isSelected ? 'fill-[#F451A4] text-[#F451A4]' : 'text-[#141218]/45'
+                            }`}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Quick Audio Wave Card */}
+                <div className="rounded-2xl border border-[#141218]/10 bg-white p-4 flex items-center justify-between gap-3 lux-card">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#5E33B8]">Selected Song</p>
+                    <p className="font-serif italic text-lg truncate">
+                      {selectedSong.id === 'custom-link' ? 'Your Custom Song' : selectedSong.title}
+                    </p>
+                  </div>
+                  <SoundWaveBars active count={14} color="#5E33B8" />
+                </div>
+              </div>
+
+              {/* RIGHT: CLEAN BUYING CONFIGURATOR */}
               <div className="lg:col-span-6 min-w-0 w-full">
-                <div className="rounded-3xl border border-[#191716]/10 bg-white p-5 sm:p-8 lux-card space-y-6">
+                <div className="rounded-3xl border border-[#141218]/10 bg-white p-5 sm:p-8 lux-card space-y-6">
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-[#191716]/60">
-                        Loomx® Smartwear
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#191716]">
-                        <Star className="w-3.5 h-3.5 fill-[#1DB954] text-[#1DB954]" />
+                      <span className="text-xs font-semibold text-[#5E33B8]">Loomx® Smartwear</span>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold">
+                        <Star className="w-3.5 h-3.5 fill-[#D2F836] text-[#141218]" />
                         {PRODUCT.rating} ({PRODUCT.reviewCount})
                       </span>
                     </div>
-                    <h2 className="font-serif text-3xl sm:text-4xl font-semibold mt-1.5">
+                    <h3 className="font-serif text-3xl sm:text-4xl font-semibold mt-1">
                       {storeSettings?.product_name || PRODUCT.name}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-[#191716]/65 mt-1">
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#141218]/65 mt-1">
                       {storeSettings?.fabric || PRODUCT.fabric}
                     </p>
                   </div>
 
-                  {/* Price Anchoring Card */}
-                  <div className="rounded-2xl border border-[#191716]/10 bg-[#FAF6EE] p-4 flex flex-wrap items-center justify-between gap-3">
+                  {/* Price Split Callout */}
+                  <div className="rounded-2xl bg-[#EFE7FA] p-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-baseline gap-2.5 flex-wrap">
-                      <span className="font-sans text-3xl sm:text-4xl font-bold text-[#191716]">
+                      <span className="font-sans text-3xl sm:text-4xl font-extrabold text-[#141218]">
                         ₹{selectedBundle.price}
                       </span>
-                      <span className="text-base sm:text-lg line-through text-[#191716]/40">
+                      <span className="text-base line-through text-[#141218]/45">
                         ₹{selectedBundle.compareAt}
                       </span>
-                      <span className="rounded-full bg-[#1DB954]/15 border border-[#1DB954]/35 px-2.5 py-0.5 text-xs font-semibold text-[#15803D]">
+                      <span className="rounded-full bg-[#D2F836] px-2.5 py-0.5 text-xs font-bold text-[#141218]">
                         {selectedBundle.saveText}
                       </span>
                     </div>
-                    <div className="w-full sm:w-auto text-xs sm:text-sm text-[#191716]/85 bg-white border border-[#191716]/10 rounded-xl px-3 py-1.5">
-                      Pay <strong className="text-[#191716]">₹{formattedAdvance}</strong> via UPI now • Rest on delivery
+                    <div className="w-full sm:w-auto text-xs sm:text-sm text-[#141218] bg-white rounded-xl px-3 py-1.5 font-medium">
+                      Pay <strong>₹{formattedAdvance}</strong> now (UPI) • Rest COD
                     </div>
                   </div>
 
-                  {/* 1. Drop Pack Selector */}
+                  {/* 1. Pack Selector */}
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-sm font-semibold flex items-center gap-1.5 text-[#191716]">
-                        <Users className="w-4 h-4 text-[#15803D]" />
+                      <label className="text-sm font-semibold flex items-center gap-1.5">
+                        <Users className="w-4 h-4 text-[#5E33B8]" />
                         Choose Pack
                       </label>
-                      <span className="text-xs text-[#191716]/55">
-                        Most couples buy 2 Tees
-                      </span>
+                      <span className="text-xs text-[#141218]/60">Most couples buy 2 Tees</span>
                     </div>
-
                     <div className="grid gap-2.5">
                       {bundles.map((bundle) => {
                         const active = selectedBundle.id === bundle.id;
@@ -452,30 +542,30 @@ export default function App() {
                             onClick={() => setSelectedBundle(bundle)}
                             className={`w-full rounded-2xl border p-3.5 text-left transition flex items-center justify-between gap-3 cursor-pointer min-w-0 ${
                               active
-                                ? 'border-[#191716] bg-[#FAF6EE] shadow-xs'
-                                : 'border-[#191716]/12 bg-white hover:border-[#191716]/40'
+                                ? 'border-[#5E33B8] bg-[#FAF6F0] shadow-xs'
+                                : 'border-[#141218]/12 bg-white hover:border-[#5E33B8]/50'
                             }`}
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <div
                                 className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
                                   active
-                                    ? 'bg-[#191716] border-[#191716]'
-                                    : 'border-[#191716]/35 bg-white'
+                                    ? 'bg-[#5E33B8] border-[#5E33B8]'
+                                    : 'border-[#141218]/35 bg-white'
                                 }`}
                               >
                                 {active && <Check className="w-2.5 h-2.5 text-white" />}
                               </div>
                               <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="font-sans font-semibold text-sm text-[#191716]">
+                                  <span className="font-sans font-semibold text-sm">
                                     {bundle.name}
                                   </span>
-                                  <span className="rounded-full bg-[#1DB954]/15 text-[#15803D] px-2 py-0.5 text-[11px] font-medium">
+                                  <span className="rounded-full bg-[#EFE7FA] text-[#5E33B8] px-2 py-0.5 text-[11px] font-semibold">
                                     {bundle.badge}
                                   </span>
                                 </div>
-                                <p className="text-xs text-[#191716]/60 truncate mt-0.5">
+                                <p className="text-xs text-[#141218]/60 truncate mt-0.5">
                                   {bundle.tagline}
                                 </p>
                               </div>
@@ -484,7 +574,7 @@ export default function App() {
                               <span className="block font-sans font-bold text-sm sm:text-base">
                                 ₹{bundle.price}
                               </span>
-                              <span className="block text-xs line-through text-[#191716]/40">
+                              <span className="block text-xs line-through text-[#141218]/40">
                                 ₹{bundle.compareAt}
                               </span>
                             </div>
@@ -494,19 +584,18 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* 2. Size Selector (Clean Size Labels Only — No Chest Numbers) */}
+                  {/* 2. Clean Size Selector (No Chest Numbers) */}
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <label className="text-sm font-semibold flex items-center gap-1.5 text-[#191716]">
-                        <Shirt className="w-4 h-4 text-[#15803D]" />
+                      <label className="text-sm font-semibold flex items-center gap-1.5">
+                        <Shirt className="w-4 h-4 text-[#5E33B8]" />
                         Select Size
                       </label>
-                      <span className="text-xs text-[#C2410C] font-medium flex items-center gap-1">
+                      <span className="text-xs text-[#E11D48] font-medium flex items-center gap-1">
                         <Flame className="w-3.5 h-3.5" />
                         Only {selectedSize.stock} left in {selectedSize.label}
                       </span>
                     </div>
-
                     <div className="grid grid-cols-5 gap-2">
                       {sizes.map((sz) => {
                         const active = selectedSize.label === sz.label;
@@ -517,8 +606,8 @@ export default function App() {
                             onClick={() => setSelectedSize(sz)}
                             className={`rounded-xl border py-3 text-center font-sans font-semibold text-sm transition cursor-pointer ${
                               active
-                                ? 'border-[#191716] bg-[#191716] text-white'
-                                : 'border-[#191716]/15 bg-white text-[#191716] hover:border-[#191716]/45'
+                                ? 'border-[#5E33B8] bg-[#5E33B8] text-white'
+                                : 'border-[#141218]/15 bg-white text-[#141218] hover:border-[#5E33B8]'
                             }`}
                           >
                             {sz.label}
@@ -528,16 +617,14 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* 3. Personalize Song & Favorite Person */}
-                  <div className="rounded-2xl border border-[#191716]/12 bg-[#FAF6EE] p-4 space-y-3">
+                  {/* 3. Trending Tamil Songs + Personalization */}
+                  <div className="rounded-2xl border border-[#141218]/12 bg-[#FAF6F0] p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <label className="font-sans font-semibold text-sm flex items-center gap-1.5">
-                        <Heart className="w-4 h-4 text-[#1DB954] fill-[#1DB954]" />
-                        Link Your Spotify Song &amp; Favorite Person
+                        <Heart className="w-4 h-4 text-[#F451A4] fill-[#F451A4]" />
+                        Pick Trending Song &amp; Favorite Person
                       </label>
-                      <span className="text-xs font-medium text-[#15803D]">
-                        Complimentary
-                      </span>
+                      <span className="text-xs font-semibold text-[#5E33B8]">Free Sync</span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
@@ -550,14 +637,14 @@ export default function App() {
                             onClick={() => setSelectedSong(song)}
                             className={`rounded-xl border p-2.5 text-left transition cursor-pointer min-w-0 ${
                               active
-                                ? 'border-[#191716] bg-white shadow-xs'
-                                : 'border-[#191716]/10 bg-white/60 hover:border-[#191716]/35'
+                                ? 'border-[#5E33B8] bg-white shadow-xs'
+                                : 'border-[#141218]/10 bg-white/70 hover:border-[#5E33B8]/50'
                             }`}
                           >
-                            <p className="text-[11px] font-medium text-[#15803D] mb-0.5">
+                            <p className="text-[11px] font-semibold text-[#5E33B8] mb-0.5">
                               {song.mood}
                             </p>
-                            <p className="font-sans font-semibold text-xs truncate text-[#191716]">
+                            <p className="font-sans font-semibold text-xs truncate">
                               {song.title}
                             </p>
                           </button>
@@ -571,14 +658,14 @@ export default function App() {
                         value={dedicationName}
                         onChange={(e) => setDedicationName(e.target.value)}
                         placeholder="Favorite Person's Name (optional)"
-                        className="w-full rounded-xl border border-[#191716]/15 bg-white px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#191716]"
+                        className="w-full rounded-xl border border-[#141218]/15 bg-white px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#5E33B8]"
                       />
                       <input
                         type="url"
                         value={customSpotifyUrl}
                         onChange={(e) => setCustomSpotifyUrl(e.target.value)}
-                        placeholder="Spotify Song/Playlist URL (optional)"
-                        className="w-full rounded-xl border border-[#191716]/15 bg-white px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#191716]"
+                        placeholder="Spotify Song Link (optional)"
+                        className="w-full rounded-xl border border-[#141218]/15 bg-white px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#5E33B8]"
                       />
                     </div>
                     <input
@@ -586,16 +673,16 @@ export default function App() {
                       value={dedicationNote}
                       onChange={(e) => setDedicationNote(e.target.value)}
                       placeholder={selectedSong.dedicationPlaceholder}
-                      className="w-full rounded-xl border border-[#191716]/15 bg-white px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#191716]"
+                      className="w-full rounded-xl border border-[#141218]/15 bg-white px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#5E33B8]"
                     />
                   </div>
 
-                  {/* Dual Actions: Add to Bag + Buy Now */}
+                  {/* Primary Inline Buy Buttons (Always Accessible) */}
                   <div className="grid sm:grid-cols-12 gap-2.5 pt-1">
                     <button
                       type="button"
                       onClick={() => setIsBagOpen(true)}
-                      className="sm:col-span-5 rounded-full border border-[#191716] bg-white hover:bg-[#FAF6EE] py-3.5 px-4 font-sans font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+                      className="sm:col-span-5 rounded-full border border-[#141218] bg-white hover:bg-[#FAF6F0] py-3.5 px-4 font-sans font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
                     >
                       <ShoppingBag className="w-4 h-4" />
                       Add to Bag
@@ -603,178 +690,147 @@ export default function App() {
                     <button
                       type="button"
                       onClick={goToCheckout}
-                      className="sm:col-span-7 rounded-full bg-[#191716] hover:bg-[#1DB954] text-white hover:text-[#191716] py-3.5 px-5 font-sans font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      className="sm:col-span-7 rounded-full bg-[#141218] hover:bg-[#5E33B8] text-white py-3.5 px-5 font-sans font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
                       <span>Buy Now — Pay ₹{formattedAdvance}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
-
-                  {/* Clean Human-Styled Service Guarantees */}
-                  <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#191716]/10 text-center text-xs sm:text-sm font-medium text-[#191716]/75">
-                    <div className="flex flex-col items-center gap-1">
-                      <Truck className="w-4 h-4 text-[#15803D]" />
-                      <span>Free Pan-India</span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1">
-                      <ShieldCheck className="w-4 h-4 text-[#15803D]" />
-                      <span>50% UPI + COD</span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1">
-                      <Clock className="w-4 h-4 text-[#15803D]" />
-                      <span>7-Day Exchange</span>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* 4. SIMPLE TRUST BAR */}
-          <section className="border-y border-[#191716]/10 bg-white/80 py-7 px-4 sm:px-6">
-            <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-6">
-              {[
-                { big: '12,000+', sub: 'Happy Buyers Across India' },
-                { big: '4.9 ★', sub: 'Customer Rating' },
-                { big: '240 GSM', sub: 'Soft Heavyweight Cotton' },
-                { big: '50% COD', sub: 'Half UPI Now, Half on Delivery' },
-              ].map((stat) => (
-                <div key={stat.big} className="flex items-center gap-3">
-                  <RetroSparkle className="w-5 h-5 shrink-0" color="#1DB954" />
-                  <div className="min-w-0">
-                    <p className="font-serif text-2xl sm:text-3xl font-semibold leading-none">
-                      {stat.big}
-                    </p>
-                    <p className="text-xs sm:text-sm text-[#191716]/65 mt-1">{stat.sub}</p>
+          {/* 6. AFTERGLOW-STYLE "Find your vibe." 3-CARD TAMIL MOOD STRIP */}
+          <section id="vibe-moods" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+            <div className="mb-6">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#5E33B8]">
+                Shop By Song Mood
+              </p>
+              <h2 className="font-serif text-3xl sm:text-5xl font-semibold mt-1">
+                Find your <span className="italic font-normal text-[#5E33B8]">vibe.</span>
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+              {moodCards.map((card) => (
+                <button
+                  key={card.songId}
+                  type="button"
+                  onClick={() => {
+                    const matched = songPresets.find((s) => s.id === card.songId);
+                    if (matched) setSelectedSong(matched);
+                    scrollToConfigurator();
+                  }}
+                  className={`group relative rounded-3xl overflow-hidden ${card.bg} p-4 text-left transition-transform hover:-translate-y-1 cursor-pointer shadow-sm`}
+                >
+                  <div className="rounded-2xl overflow-hidden aspect-[4/4.2] bg-white/30">
+                    <img
+                      src={card.img}
+                      alt={card.label}
+                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                    />
                   </div>
-                </div>
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-bold text-[#141218] shadow-xs">
+                      <span>{card.tag}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                    <span className="text-xs font-semibold text-[#141218]/75">{card.label}</span>
+                  </div>
+                </button>
               ))}
             </div>
           </section>
 
-          {/* 5. SIMPLE TAP-TO-PLAY DEMO */}
-          <TapToPlaySimulator selectedSong={selectedSong} dedicationName={dedicationName} />
-
-          {/* 6. STORY SECTION (CLEAR & SIMPLE) */}
-          <section id="vibe-check" className="py-10 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-              <div>
-                <div className="inline-flex items-center gap-2 text-xs font-medium text-[#15803D]">
-                  <RetroGlobeWireframe className="w-4 h-4" />
-                  <span>Made For Music Lovers</span>
+          {/* 7. AFTERGLOW-STYLE DEEP VIOLET PROMO BANNER WITH ACID SQUIGGLE */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div className="relative rounded-[28px] sm:rounded-[36px] overflow-hidden bg-gradient-to-r from-[#4E259E] via-[#6737C4] to-[#8E56EB] text-white p-6 sm:p-10 lg:p-12 lux-card">
+              <div className="grid lg:grid-cols-12 gap-8 items-center">
+                <div className="lg:col-span-2 hidden lg:flex justify-center">
+                  <AcidSquiggleRibbon color="#D2F836" className="w-36 h-28" />
                 </div>
-                <h2 className="font-serif text-3xl sm:text-5xl font-semibold mt-1">
-                  One tee. <span className="italic font-normal">Memories you can play.</span>
-                </h2>
-              </div>
-            </div>
-
-            <div className="grid md:grid-cols-12 gap-6">
-              <div className="md:col-span-5 rounded-3xl border border-[#191716]/10 bg-[#EFE8DB] p-6 sm:p-7 flex flex-col justify-between gap-6">
-                <div>
-                  <span className="text-xs font-semibold bg-white text-[#15803D] px-3 py-1 rounded-full">
-                    Couple &amp; Bestie Gift
+                <div className="lg:col-span-6 space-y-4">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D2F836] text-[#141218] px-3 py-1 text-xs font-bold uppercase tracking-wider">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Limited Offer • ₹{offerPriceDisplay}
                   </span>
-                  <h3 className="font-serif text-2xl sm:text-3xl font-semibold mt-4 leading-snug">
-                    Gift a song they can wear.
-                  </h3>
-                  <p className="text-sm text-[#191716]/70 mt-2 leading-relaxed">
-                    Great for partners, best friends, birthdays, and college gangs—just tap a phone on the tee and the song starts playing on Spotify.
-                  </p>
-                </div>
-                <RetroCassetteIllustration
-                  songTitle={
-                    selectedSong.id === 'custom-link' ? 'Your Custom Song' : selectedSong.title
-                  }
-                  person={dedicationName || 'Favorite Person'}
-                />
-              </div>
-
-              <div className="md:col-span-7 rounded-3xl border border-[#191716]/10 bg-white text-[#191716] p-6 sm:p-7 lux-card grid sm:grid-cols-2 gap-6 items-center">
-                <div className="rounded-2xl overflow-hidden border border-[#191716]/10 bg-[#EFE8DB] aspect-[3/3.7]">
-                  <img
-                    src="/images/tee-back.png"
-                    alt="Loomx Smart Tee Back Print"
-                    className="w-full h-full object-cover object-top"
-                  />
-                </div>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#15803D]">
-                      Fabric &amp; Print Quality
+                  <h2 className="font-sans text-2xl sm:text-4xl font-extrabold uppercase tracking-tight leading-tight">
+                    PAY HALF NOW.{' '}
+                    <span className="font-serif italic font-normal lowercase text-3xl sm:text-5xl text-[#D2F836]">
+                      Rest at your door.
                     </span>
-                    <VinylDisc className="w-9 h-9" />
-                  </div>
-                  <h3 className="font-serif text-2xl sm:text-3xl font-semibold leading-tight">
-                    Retro art meets{' '}
-                    <span className="italic font-normal text-[#15803D]">Spotify music.</span>
-                  </h3>
-                  <ul className="space-y-2.5 text-sm text-[#191716]/75">
-                    <li className="flex items-start gap-2">
-                      <Check className="w-4 h-4 text-[#15803D] shrink-0 mt-0.5" />
-                      <span>Long-lasting print on soft 240 GSM charcoal black cotton.</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="w-4 h-4 text-[#15803D] shrink-0 mt-0.5" />
-                      <span>Comfortable oversized fit for both men and women.</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="w-4 h-4 text-[#15803D] shrink-0 mt-0.5" />
-                      <span>100% wash-safe, zero battery, and works anytime.</span>
-                    </li>
-                  </ul>
+                  </h2>
+                  <p className="text-sm text-white/80 max-w-md">
+                    Order today by paying 50% via UPI and pay the remaining 50% in cash when your tee arrives.
+                  </p>
                   <button
                     type="button"
                     onClick={goToCheckout}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#191716] hover:bg-[#1DB954] text-white hover:text-[#191716] font-sans font-semibold text-sm px-6 py-3 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#141218] hover:bg-[#D2F836] text-white hover:text-[#141218] font-sans font-semibold text-sm px-6 py-3.5 transition-colors cursor-pointer"
                   >
-                    Buy Now — Pay ₹{formattedAdvance} <ArrowRight className="w-4 h-4" />
+                    <span>Buy Now — ₹{formattedAdvance}</span>
+                    <ArrowRight className="w-4 h-4" />
                   </button>
+                </div>
+                <div className="lg:col-span-4">
+                  <div className="rounded-2xl overflow-hidden border border-white/25 aspect-[4/3.6] bg-white/10">
+                    <img
+                      src="/images/tee-back.png"
+                      alt="Loomx Spotify Smart Tee"
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* 7. REAL BUYER REVIEWS */}
-          <section id="reviews" className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+          {/* 8. INTERACTIVE TAP-TO-PLAY DEMO */}
+          <TapToPlaySimulator selectedSong={selectedSong} dedicationName={dedicationName} />
+
+          {/* 9. BUYER REVIEWS */}
+          <section id="reviews" className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
             <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
               <div>
-                <span className="text-xs font-semibold text-[#15803D]">Buyer Reviews</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-[#5E33B8]">
+                  Buyer Reviews
+                </span>
                 <h2 className="font-serif text-3xl sm:text-4xl font-semibold mt-1">
-                  Loved by couples, friends &amp; music fans.
+                  Loved by couples &amp; friends.
                 </h2>
               </div>
-              <p className="text-sm font-semibold text-[#191716]">4.9 / 5.0 Rating</p>
+              <p className="text-sm font-semibold">4.9 / 5.0 Rating</p>
             </div>
 
             <div className="grid md:grid-cols-3 gap-5">
               {reviews.map((rev) => (
                 <div
                   key={rev.name}
-                  className="rounded-3xl border border-[#191716]/10 bg-white p-6 lux-card flex flex-col justify-between gap-5"
+                  className="rounded-3xl border border-[#141218]/10 bg-white p-6 lux-card flex flex-col justify-between gap-5"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-0.5">
                         {[...Array(rev.rating)].map((_, idx) => (
-                          <Star key={idx} className="w-3.5 h-3.5 fill-[#1DB954] text-[#1DB954]" />
+                          <Star key={idx} className="w-3.5 h-3.5 fill-[#5E33B8] text-[#5E33B8]" />
                         ))}
                       </div>
-                      <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-[#FAF6EE] text-[#191716]/75">
+                      <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-[#EFE7FA] text-[#5E33B8]">
                         {rev.tag}
                       </span>
                     </div>
-                    <p className="text-sm leading-relaxed text-[#191716]/80">
+                    <p className="text-sm leading-relaxed text-[#141218]/80">
                       &ldquo;{rev.quote}&rdquo;
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-[#191716]/10 flex items-center justify-between gap-2">
+                  <div className="pt-3 border-t border-[#141218]/10 flex items-center justify-between gap-2">
                     <div>
                       <p className="font-sans font-semibold text-sm">{rev.name}</p>
-                      <p className="text-xs text-[#191716]/55">{rev.city}</p>
+                      <p className="text-xs text-[#141218]/55">{rev.city}</p>
                     </div>
-                    <span className="text-xs font-medium text-[#15803D] bg-[#1DB954]/12 px-2.5 py-1 rounded-full truncate max-w-[160px]">
+                    <span className="text-xs font-semibold text-[#141218] bg-[#D2F836] px-2.5 py-1 rounded-full truncate max-w-[160px]">
                       {rev.track}
                     </span>
                   </div>
@@ -783,10 +839,12 @@ export default function App() {
             </div>
           </section>
 
-          {/* 8. FAQ ACCORDION */}
-          <section id="faq" className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
+          {/* 10. COMMON QUESTIONS */}
+          <section id="faq" className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
             <div className="text-center mb-8">
-              <span className="text-xs font-semibold text-[#15803D]">Questions &amp; Answers</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#5E33B8]">
+                Help &amp; Care
+              </span>
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold mt-1">
                 Common Questions
               </h2>
@@ -798,7 +856,7 @@ export default function App() {
                 return (
                   <div
                     key={item.q}
-                    className="rounded-2xl border border-[#191716]/12 bg-white overflow-hidden"
+                    className="rounded-2xl border border-[#141218]/12 bg-white overflow-hidden"
                   >
                     <button
                       type="button"
@@ -808,7 +866,7 @@ export default function App() {
                       <span>{item.q}</span>
                       <ChevronDown
                         className={`w-4 h-4 shrink-0 transition-transform ${
-                          isOpen ? 'rotate-180 text-[#1DB954]' : 'text-[#191716]/50'
+                          isOpen ? 'rotate-180 text-[#5E33B8]' : 'text-[#141218]/50'
                         }`}
                       />
                     </button>
@@ -821,7 +879,7 @@ export default function App() {
                           transition={{ duration: 0.22 }}
                           className="overflow-hidden"
                         >
-                          <div className="px-5 pb-4 text-sm text-[#191716]/75 leading-relaxed border-t border-[#191716]/8 pt-3">
+                          <div className="px-5 pb-4 text-sm text-[#141218]/75 leading-relaxed border-t border-[#141218]/8 pt-3">
                             {item.a}
                           </div>
                         </motion.div>
@@ -835,15 +893,15 @@ export default function App() {
         </main>
       )}
 
-      {/* FOOTER (NO UPI ID EXPOSED, SMARTWEAR ONLY) */}
-      <footer className="bg-[#191716] text-[#F6F1E8] pt-12 pb-10 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-8 pb-8 border-b border-white/10">
+      {/* AFTERGLOW-STYLE DEEP ROYAL VIOLET FOOTER (EXTRA BOTTOM SPACE FOR NETLIFY WATERMARK) */}
+      <footer className="bg-[#5E33B8] text-white pt-12 pb-20 md:pb-10 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-8 pb-8 border-b border-white/20">
           <div className="space-y-3">
             <img src="/images/logo.png" alt="Loomx" className="h-9 w-auto object-contain" />
-            <p className="font-serif italic text-xl text-[#1ED760]">
+            <p className="font-serif italic text-xl text-[#D2F836]">
               Wear your song. Share it with your favorite people.
             </p>
-            <p className="text-xs sm:text-sm text-white/65">
+            <p className="text-xs sm:text-sm text-white/80">
               www.loomx.in • Express Pan-India Delivery • 50% UPI + 50% Cash on Delivery
             </p>
           </div>
@@ -851,13 +909,13 @@ export default function App() {
             <button
               type="button"
               onClick={goToCheckout}
-              className="rounded-full bg-[#1DB954] hover:bg-white text-[#191716] font-sans font-semibold text-sm px-6 py-3.5 transition-colors cursor-pointer"
+              className="rounded-full bg-[#D2F836] hover:bg-white text-[#141218] font-sans font-bold text-sm px-6 py-3.5 transition-colors cursor-pointer"
             >
               Buy Now — ₹{selectedBundle.price}
             </button>
           )}
         </div>
-        <div className="max-w-7xl mx-auto pt-6 flex flex-wrap items-center justify-between gap-3 text-xs text-white/50">
+        <div className="max-w-7xl mx-auto pt-6 flex flex-wrap items-center justify-between gap-3 text-xs text-white/75">
           <span>© {new Date().getFullYear()} Loomx® Smartwear. All rights reserved.</span>
           <div className="flex items-center gap-4">
             <span>50% Advance UPI + 50% Cash on Delivery</span>
@@ -866,7 +924,7 @@ export default function App() {
               onClick={goToAdmin}
               title="Admin Access"
               aria-label="Admin Access"
-              className="text-white/30 hover:text-[#1ED760] transition-colors cursor-pointer"
+              className="text-white/40 hover:text-[#D2F836] transition-colors cursor-pointer"
             >
               <Lock className="w-3.5 h-3.5" />
             </button>
@@ -890,73 +948,73 @@ export default function App() {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-              className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-[#FAF6EE] text-[#191716] shadow-2xl flex flex-col justify-between p-6 border-l border-[#191716]/10"
+              className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-[#FAF6F0] text-[#141218] shadow-2xl flex flex-col justify-between p-6 border-l border-[#141218]/10"
             >
               <div className="space-y-6">
-                <div className="flex items-center justify-between border-b border-[#191716]/10 pb-4">
+                <div className="flex items-center justify-between border-b border-[#141218]/10 pb-4">
                   <div>
-                    <p className="text-xs text-[#191716]/55 font-medium">Loomx®</p>
+                    <p className="text-xs text-[#5E33B8] font-semibold">Loomx®</p>
                     <h2 className="font-serif text-2xl font-semibold">Your Shopping Bag</h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => setIsBagOpen(false)}
-                    className="w-9 h-9 rounded-full border border-[#191716]/15 flex items-center justify-center hover:bg-white cursor-pointer"
+                    className="w-9 h-9 rounded-full border border-[#141218]/15 flex items-center justify-center hover:bg-white cursor-pointer"
                     aria-label="Close bag"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="rounded-2xl border border-[#191716]/10 bg-white p-4 flex gap-3.5 items-center">
+                <div className="rounded-2xl border border-[#141218]/10 bg-white p-4 flex gap-3.5 items-center">
                   <img
                     src="/images/tee-back.png"
-                    alt="Loomx SoundTee"
+                    alt="Loomx Smart Tee"
                     className="w-16 h-20 rounded-xl object-cover object-top shrink-0"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="font-sans font-semibold text-sm truncate">{selectedBundle.name}</p>
-                    <p className="text-xs text-[#191716]/60 mt-0.5">
-                      {selectedBundle.qty}x SoundTee • Size {selectedSize.label}
+                    <p className="text-xs text-[#141218]/60 mt-0.5">
+                      {selectedBundle.qty}x Smart Tee • Size {selectedSize.label}
                     </p>
-                    <p className="text-xs font-medium text-[#15803D] bg-[#1DB954]/12 inline-block px-2 py-0.5 rounded mt-1.5 truncate max-w-full">
-                      ♫ {selectedSong.id === 'custom-link' ? 'Custom Link' : selectedSong.title}
+                    <p className="text-xs font-semibold text-[#5E33B8] bg-[#EFE7FA] inline-block px-2 py-0.5 rounded mt-1.5 truncate max-w-full">
+                      ♫ {selectedSong.id === 'custom-link' ? 'Custom Song' : selectedSong.title}
                     </p>
                   </div>
                   <div className="text-right shrink-0">
                     <p className="font-sans font-bold text-base">₹{selectedBundle.price}</p>
-                    <p className="text-xs line-through text-[#191716]/40">
+                    <p className="text-xs line-through text-[#141218]/40">
                       ₹{selectedBundle.compareAt}
                     </p>
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-[#191716]/10 bg-white p-4 space-y-2 text-sm">
+                <div className="rounded-2xl border border-[#141218]/10 bg-white p-4 space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-[#191716]/65">50% Advance Now (UPI)</span>
-                    <span className="font-semibold text-[#191716]">₹{formattedAdvance}</span>
+                    <span className="text-[#141218]/65">50% Advance Now (UPI)</span>
+                    <span className="font-semibold text-[#5E33B8]">₹{formattedAdvance}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#191716]/65">50% Cash on Delivery</span>
-                    <span className="font-semibold text-[#191716]">₹{formattedCod}</span>
+                    <span className="text-[#141218]/65">50% Cash on Delivery</span>
+                    <span className="font-semibold">₹{formattedCod}</span>
                   </div>
-                  <div className="flex justify-between pt-2 border-t border-[#191716]/10">
-                    <span className="text-[#191716]/65">Pan-India Shipping</span>
+                  <div className="flex justify-between pt-2 border-t border-[#141218]/10">
+                    <span className="text-[#141218]/65">Pan-India Shipping</span>
                     <span className="text-[#15803D] font-semibold">Free</span>
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-3 pt-4 border-t border-[#191716]/10">
+              <div className="space-y-3 pt-4 border-t border-[#141218]/10">
                 <button
                   type="button"
                   onClick={goToCheckout}
-                  className="w-full rounded-full bg-[#191716] hover:bg-[#1DB954] text-white hover:text-[#191716] py-4 px-6 font-sans font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="w-full rounded-full bg-[#141218] hover:bg-[#5E33B8] text-white py-4 px-6 font-sans font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <span>Proceed to Checkout</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
-                <p className="text-center text-xs text-[#191716]/55">
+                <p className="text-center text-xs text-[#141218]/55">
                   Next: Delivery Address → 50% UPI Payment
                 </p>
               </div>
@@ -965,7 +1023,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* SUBTLE SOCIAL PROOF TOAST (Desktop product view only) */}
+      {/* SUBTLE DESKTOP SOCIAL PROOF TOAST */}
       <AnimatePresence>
         {view === 'product' && showSocialToast && (
           <motion.div
@@ -973,19 +1031,19 @@ export default function App() {
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 18 }}
-            className="hidden md:flex fixed bottom-5 left-5 z-30 max-w-xs items-center gap-3 rounded-2xl border border-[#191716]/12 bg-white/95 backdrop-blur-md p-3 lux-card"
+            className="hidden md:flex fixed bottom-5 left-5 z-30 max-w-xs items-center gap-3 rounded-2xl border border-[#141218]/12 bg-white/95 backdrop-blur-md p-3 lux-card"
           >
             <img
               src="/images/tee-front.png"
-              alt="Recent drop order"
-              className="w-10 h-10 rounded-xl object-cover shrink-0"
+              alt="Recent order"
+              className="w-10 h-10 rounded-xl object-cover object-top shrink-0"
             />
             <div className="min-w-0 flex-1">
               <p className="font-sans font-semibold text-xs truncate">
                 {currentRecent.name} • {currentRecent.city}
               </p>
-              <p className="text-xs text-[#191716]/65 truncate">{currentRecent.pack}</p>
-              <p className="text-[11px] font-medium text-[#15803D] truncate mt-0.5">
+              <p className="text-xs text-[#141218]/65 truncate">{currentRecent.pack}</p>
+              <p className="text-[11px] font-semibold text-[#5E33B8] truncate mt-0.5">
                 ♫ {currentRecent.song} • {currentRecent.ago}
               </p>
             </div>
@@ -993,7 +1051,7 @@ export default function App() {
               type="button"
               onClick={() => setShowSocialToast(false)}
               aria-label="Dismiss notification"
-              className="text-[#191716]/40 hover:text-[#191716] p-1 cursor-pointer"
+              className="text-[#141218]/40 hover:text-[#141218] p-1 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1001,26 +1059,29 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* STICKY MOBILE BOTTOM BUY BAR */}
+      {/* ELEVATED FLOATING MOBILE BUY BAR (LIFTED ABOVE NETLIFY BOTTOM WATERMARK/BAR) */}
       {view === 'product' && (
-        <div className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#191716]/10 bg-white/95 backdrop-blur-md text-[#191716] px-4 py-2.5 flex items-center justify-between gap-3 shadow-lg">
-          <div className="min-w-0">
+        <div
+          className="md:hidden fixed inset-x-3 z-[9999] rounded-full border border-[#5E33B8]/25 bg-[#141218] text-white px-4 py-2.5 flex items-center justify-between gap-3 shadow-[0_14px_34px_rgba(20,18,24,0.34)]"
+          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 56px)' }}
+        >
+          <div className="min-w-0 pl-1">
             <div className="flex items-baseline gap-2">
-              <span className="font-sans font-bold text-lg text-[#191716]">
+              <span className="font-sans font-bold text-base text-white">
                 ₹{selectedBundle.price}
               </span>
-              <span className="text-xs line-through text-[#191716]/40">
+              <span className="text-xs line-through text-white/45">
                 ₹{selectedBundle.compareAt}
               </span>
             </div>
-            <p className="text-xs font-medium text-[#15803D] truncate">
+            <p className="text-[11px] font-medium text-[#D2F836] truncate">
               Pay ₹{formattedAdvance} now • Rest COD
             </p>
           </div>
           <button
             type="button"
             onClick={goToCheckout}
-            className="shrink-0 rounded-full bg-[#191716] text-white font-sans font-semibold text-xs sm:text-sm px-5 py-3 flex items-center gap-1.5 cursor-pointer"
+            className="shrink-0 rounded-full bg-[#D2F836] active:bg-white text-[#141218] font-sans font-bold text-xs sm:text-sm px-5 py-3 min-h-[44px] flex items-center gap-1.5 cursor-pointer"
           >
             <span>Buy Now</span>
             <ArrowRight className="w-3.5 h-3.5" />
