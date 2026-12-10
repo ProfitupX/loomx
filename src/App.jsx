@@ -897,7 +897,7 @@ export default function App() {
       <footer className="bg-[#5E33B8] text-white pt-12 pb-20 md:pb-10 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-8 pb-8 border-b border-white/20">
           <div className="space-y-3">
-            <img src="/images/logo.png" alt="Loomx" className="h-9 w-auto object-contain" />
+            <img src="/images/logonew.png" alt="Loomx" className="h-9 sm:h-11 w-auto object-contain" />
             <p className="font-serif italic text-xl text-[#D2F836]">
               Wear your song. Share it with your favorite people.
             </p>

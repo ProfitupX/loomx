@@ -42,6 +42,8 @@ import {
   adminChangePassword,
 } from '../lib/loomxApi';
 
+import { AfterglowAsterisk } from './RetroIllustrations';
+
 const STORAGE_TOKEN_KEY = 'loomx_admin_session_token';
 
 const TABS = [
@@ -190,37 +192,42 @@ export default function AdminPanel({ onExitAdmin, onDataMutated }) {
     0
   );
 
-  // PRIVACY LOGIN GATE
+  // PRIVACY LOGIN GATE (Afterglow Royal Violet & Cream Theme)
   if (!token) {
     return (
-      <div className="min-h-screen bg-[#F6F1E8] text-[#191716] flex flex-col justify-center items-center px-4 py-10">
-        <div className="w-full max-w-md rounded-3xl border border-[#191716]/12 bg-white p-7 sm:p-9 lux-card space-y-6">
+      <div className="min-h-screen bg-[#FAF6F0] text-[#141218] flex flex-col justify-center items-center px-4 py-10 relative overflow-hidden">
+        <div className="absolute top-10 right-10 opacity-30 pointer-events-none hidden sm:block">
+          <AfterglowAsterisk color="#F451A4" className="w-24 h-24" />
+        </div>
+        <div className="w-full max-w-md rounded-[28px] border border-[#141218]/10 bg-gradient-to-b from-[#EFE7FA] via-white to-white p-7 sm:p-9 lux-card space-y-6 relative z-10">
           <div className="flex items-center justify-between">
-            <img src="/images/logo-dark.png" alt="Loomx" className="h-7 w-auto object-contain" />
+            <img src="/images/logo-dark.png" alt="Loomx" className="h-8 w-auto object-contain" />
             <button
               type="button"
               onClick={onExitAdmin}
-              className="text-xs font-medium text-[#191716]/65 hover:text-[#191716] inline-flex items-center gap-1 cursor-pointer"
+              className="text-xs font-semibold text-[#5E33B8] hover:text-[#141218] inline-flex items-center gap-1 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Storefront
             </button>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#191716]/5 px-3 py-1 text-xs font-medium text-[#191716]/75">
-              <Lock className="w-3.5 h-3.5 text-[#15803D]" />
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#D2F836] px-3 py-1 text-xs font-bold text-[#141218]">
+              <Lock className="w-3.5 h-3.5" />
               Private Admin Access
             </div>
-            <h1 className="font-serif text-3xl font-semibold">Loomx Control Room</h1>
-            <p className="text-sm text-[#191716]/65">
+            <h1 className="font-serif text-3xl sm:text-4xl font-semibold">
+              Loomx <span className="italic font-normal text-[#5E33B8]">Control Room</span>
+            </h1>
+            <p className="text-sm text-[#141218]/65">
               Enter your private password to manage orders, UPI screenshots, pricing, and storefront content.
             </p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-[#191716]/75 mb-1.5">
+              <label className="block text-xs font-semibold text-[#141218]/75 mb-1.5">
                 Admin Password
               </label>
               <input
@@ -230,7 +237,7 @@ export default function AdminPanel({ onExitAdmin, onDataMutated }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter password"
-                className="w-full rounded-xl border border-[#191716]/20 bg-[#FAF6EE] px-4 py-3 text-sm focus:outline-none focus:border-[#191716]"
+                className="w-full rounded-xl border border-[#141218]/20 bg-[#FAF6F0] px-4 py-3 text-sm focus:outline-none focus:border-[#5E33B8]"
               />
             </div>
 
@@ -258,7 +265,7 @@ export default function AdminPanel({ onExitAdmin, onDataMutated }) {
             <button
               type="submit"
               disabled={isLoggingIn}
-              className="w-full rounded-full bg-[#191716] hover:bg-[#1DB954] text-white hover:text-[#191716] py-3.5 px-5 font-sans font-semibold text-sm transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full rounded-full bg-[#141218] hover:bg-[#5E33B8] text-white py-3.5 px-5 font-sans font-semibold text-sm transition-colors cursor-pointer disabled:opacity-60"
             >
               {isLoggingIn ? 'Verifying...' : 'Unlock Admin Panel'}
             </button>
@@ -269,13 +276,18 @@ export default function AdminPanel({ onExitAdmin, onDataMutated }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F1E8] text-[#191716] pb-16">
+    <div className="min-h-screen bg-[#FAF6F0] text-[#141218] pb-16">
+      {/* Top Royal Violet Admin Strip */}
+      <div className="bg-[#5E33B8] text-white py-1.5 px-4 text-center text-xs font-medium tracking-wide">
+        LOOMX® ADMIN DASHBOARD • LIVE SUPABASE OPERATIONS
+      </div>
+
       {/* Top Admin Header */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#191716]/10">
+      <header className="sticky top-0 z-30 bg-[#FAF6F0]/95 backdrop-blur-md border-b border-[#141218]/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <img src="/images/logo-dark.png" alt="Loomx" className="h-7 w-auto object-contain" />
-            <span className="rounded-full bg-[#1DB954]/15 text-[#15803D] px-2.5 py-0.5 text-xs font-semibold">
+            <img src="/images/logo-dark.png" alt="Loomx" className="h-7 sm:h-8 w-auto object-contain" />
+            <span className="rounded-full bg-[#D2F836] text-[#141218] px-3 py-0.5 text-xs font-bold">
               Admin
             </span>
           </div>
@@ -284,15 +296,15 @@ export default function AdminPanel({ onExitAdmin, onDataMutated }) {
             <button
               type="button"
               onClick={() => loadAll(token)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#191716]/15 bg-[#FAF6EE] hover:bg-white px-3 py-1.5 text-xs font-medium cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#141218]/15 bg-white hover:border-[#5E33B8] px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-[#5E33B8] ${loading ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Refresh</span>
             </button>
             <button
               type="button"
               onClick={onExitAdmin}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#191716]/15 bg-white hover:bg-[#FAF6EE] px-3 py-1.5 text-xs font-medium cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#141218]/15 bg-white hover:border-[#5E33B8] px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Storefront</span>
@@ -300,7 +312,7 @@ export default function AdminPanel({ onExitAdmin, onDataMutated }) {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#191716] text-white hover:bg-red-600 px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#141218] text-white hover:bg-[#F451A4] px-3.5 py-1.5 text-xs font-semibold cursor-pointer transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Lock</span>
@@ -311,30 +323,32 @@ export default function AdminPanel({ onExitAdmin, onDataMutated }) {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {toast && (
-          <div className="fixed bottom-5 right-5 z-50 rounded-2xl bg-[#191716] text-white px-4 py-3 text-sm font-medium shadow-xl flex items-center gap-2">
-            <Check className="w-4 h-4 text-[#1DB954]" />
+          <div className="fixed bottom-5 right-5 z-50 rounded-2xl bg-[#5E33B8] text-white px-4 py-3 text-sm font-medium shadow-xl flex items-center gap-2">
+            <Check className="w-4 h-4 text-[#D2F836]" />
             <span>{toast}</span>
           </div>
         )}
 
-        {/* KPI Cards */}
+        {/* KPI Cards in Matching Lilac / Lime / Pink / Cream Palette */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard label="Total Orders" value={String(totalOrders)} sub="All recorded drops" />
+          <KpiCard label="Total Orders" value={String(totalOrders)} sub="All drops" bg="bg-[#EFE7FA]" />
           <KpiCard
             label="50% UPI Advance"
             value={`₹${totalAdvanceCollected.toLocaleString('en-IN')}`}
             sub="Advance pipeline"
-            accent
+            bg="bg-[#D2F836]"
           />
           <KpiCard
-            label="Pending Verification"
+            label="Pending Check"
             value={String(pendingVerifications)}
-            sub="Screenshots to check"
+            sub="Screenshots to verify"
+            bg="bg-[#FCE7F3]"
           />
           <KpiCard
             label="COD Receivable"
             value={`₹${totalCodPipeline.toLocaleString('en-IN')}`}
-            sub="50% cash on delivery"
+            sub="Pay on delivery"
+            bg="bg-white"
           />
         </div>
 
@@ -350,8 +364,8 @@ export default function AdminPanel({ onExitAdmin, onDataMutated }) {
                 onClick={() => setActiveTab(t.id)}
                 className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer ${
                   active
-                    ? 'bg-[#191716] text-white'
-                    : 'bg-white border border-[#191716]/12 text-[#191716]/75 hover:border-[#191716]'
+                    ? 'bg-[#5E33B8] text-white shadow-sm'
+                    : 'bg-white border border-[#141218]/12 text-[#141218]/75 hover:border-[#5E33B8]'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -1339,18 +1353,12 @@ export default function AdminPanel({ onExitAdmin, onDataMutated }) {
   );
 }
 
-function KpiCard({ label, value, sub, accent = false }) {
+function KpiCard({ label, value, sub, bg = 'bg-white' }) {
   return (
-    <div className="rounded-2xl border border-[#191716]/10 bg-white p-4 sm:p-5 lux-card">
-      <p className="text-xs text-[#191716]/60 font-medium">{label}</p>
-      <p
-        className={`font-serif text-2xl sm:text-3xl font-semibold mt-1 ${
-          accent ? 'text-[#15803D]' : 'text-[#191716]'
-        }`}
-      >
-        {value}
-      </p>
-      <p className="text-[11px] text-[#191716]/50 mt-0.5">{sub}</p>
+    <div className={`rounded-2xl border border-[#141218]/10 ${bg} p-4 sm:p-5 lux-card`}>
+      <p className="text-xs text-[#141218]/70 font-semibold">{label}</p>
+      <p className="font-serif text-2xl sm:text-3xl font-bold mt-1 text-[#141218]">{value}</p>
+      <p className="text-[11px] text-[#141218]/55 mt-0.5">{sub}</p>
     </div>
   );
 }
