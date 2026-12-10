@@ -435,3 +435,79 @@ export async function adminDeleteFaq(token, id) {
   });
   if (error) throw new Error(error.message);
 }
+
+/* ============================================================================
+ * USER TAP PORTAL (UNIQUE SONG PLAYER URL /t/:tapCode)
+ * ============================================================================ */
+
+export async function fetchTapPortal(tapCode, recordTap = true) {
+  const { data, error } = await supabase.rpc('get_tap_portal', {
+    p_tap_code: tapCode,
+    p_record_tap: recordTap,
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function claimOrUpdateTapPortal(payload) {
+  const { data, error } = await supabase.rpc('claim_or_update_tap_portal', {
+    p_tap_code: payload.tapCode,
+    p_pin: payload.pin || '',
+    p_new_pin: payload.newPin || '',
+    p_owner_name: payload.ownerName || '',
+    p_song_title: payload.songTitle || '',
+    p_artist: payload.artist || '',
+    p_spotify_url: payload.spotifyUrl || '',
+    p_dedication_name: payload.dedicationName || '',
+    p_dedication_note: payload.dedicationNote || '',
+    p_mood_label: payload.moodLabel || 'Couple Vibe',
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function addPortalVibe(tapCode, senderName, message) {
+  const { data, error } = await supabase.rpc('add_portal_vibe', {
+    p_tap_code: tapCode,
+    p_sender_name: senderName,
+    p_message: message,
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function adminUpsertPortal(token, portal) {
+  const { data, error } = await supabase.rpc('admin_upsert_portal', {
+    p_token: token,
+    p_id: portal.id ?? null,
+    p_tap_code: portal.tap_code || '',
+    p_owner_name: portal.owner_name || '',
+    p_song_title: portal.song_title || 'Kanimaa (Retro)',
+    p_artist: portal.artist || 'Santhosh Narayanan',
+    p_spotify_url: portal.spotify_url || '',
+    p_dedication_name: portal.dedication_name || '',
+    p_dedication_note: portal.dedication_note || '',
+    p_mood_label: portal.mood_label || 'Couple Vibe',
+    p_new_pin: portal.new_pin || '',
+    p_is_claimed: Boolean(portal.is_claimed),
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function adminBatchCreatePortals(token, count = 5) {
+  const { data, error } = await supabase.rpc('admin_batch_create_portals', {
+    p_token: token,
+    p_count: Number(count),
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function adminDeletePortal(token, id) {
+  const { error } = await supabase.rpc('admin_delete_portal', {
+    p_token: token,
+    p_id: id,
+  });
+  if (error) throw new Error(error.message);
+}

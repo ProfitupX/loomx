@@ -37,17 +37,31 @@ import {
 import TapToPlaySimulator from './components/TapToPlaySimulator';
 import CheckoutWorkflow from './components/CheckoutWorkflow';
 import AdminPanel from './components/AdminPanel';
+import TapPortal from './components/TapPortal';
+
+function parseRoute() {
+  if (typeof window === 'undefined') return { view: 'product', tapCode: '' };
+  const path = window.location.pathname || '/';
+  const hash = window.location.hash || '';
+
+  if (path === '/admin' || hash === '#admin') {
+    return { view: 'admin', tapCode: '' };
+  }
+  const pathTapMatch = path.match(/^\/t\/([^/]+)/i);
+  if (pathTapMatch) {
+    return { view: 'portal', tapCode: decodeURIComponent(pathTapMatch[1]) };
+  }
+  const hashTapMatch = hash.match(/^#\/?t\/([^/]+)/i);
+  if (hashTapMatch) {
+    return { view: 'portal', tapCode: decodeURIComponent(hashTapMatch[1]) };
+  }
+  return { view: 'product', tapCode: '' };
+}
 
 export default function App() {
-  const [view, setView] = useState(() => {
-    if (
-      typeof window !== 'undefined' &&
-      (window.location.pathname === '/admin' || window.location.hash === '#admin')
-    ) {
-      return 'admin';
-    }
-    return 'product';
-  });
+  const initialRoute = parseRoute();
+  const [view, setView] = useState(initialRoute.view);
+  const [portalCode, setPortalCode] = useState(initialRoute.tapCode);
   const [isBagOpen, setIsBagOpen] = useState(false);
 
   const [storeSettings, setStoreSettings] = useState(null);
@@ -92,13 +106,19 @@ export default function App() {
 
   useEffect(() => {
     loadStorefront();
-    const handleHashChange = () => {
-      if (window.location.hash === '#admin' || window.location.pathname === '/admin') {
-        setView('admin');
+    const syncRoute = () => {
+      const next = parseRoute();
+      if (next.view === 'admin' || next.view === 'portal') {
+        setView(next.view);
+        setPortalCode(next.tapCode);
       }
     };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener('hashchange', syncRoute);
+    window.addEventListener('popstate', syncRoute);
+    return () => {
+      window.removeEventListener('hashchange', syncRoute);
+      window.removeEventListener('popstate', syncRoute);
+    };
   }, []);
 
   useEffect(() => {
@@ -144,9 +164,16 @@ export default function App() {
   };
 
   const goToProduct = () => {
-    if (window.location.hash === '#admin' || window.location.pathname === '/admin') {
+    if (
+      window.location.hash === '#admin' ||
+      window.location.pathname === '/admin' ||
+      window.location.pathname.startsWith('/t/') ||
+      window.location.hash.startsWith('#t/') ||
+      window.location.hash.startsWith('#/t/')
+    ) {
       window.history.replaceState(null, '', '/');
     }
+    setPortalCode('');
     setView('product');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -160,6 +187,10 @@ export default function App() {
   const scrollToConfigurator = () => {
     document.getElementById('buy-configurator')?.scrollIntoView({ behavior: 'smooth' });
   };
+
+  if (view === 'portal' && portalCode) {
+    return <TapPortal tapCode={portalCode} onGoToStore={goToProduct} />;
+  }
 
   if (view === 'admin') {
     return <AdminPanel onExitAdmin={goToProduct} onDataMutated={loadStorefront} />;
@@ -897,7 +928,7 @@ export default function App() {
       <footer className="bg-[#5E33B8] text-white pt-12 pb-20 md:pb-10 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-8 pb-8 border-b border-white/20">
           <div className="space-y-3">
-            <img src="/images/logonew.png" alt="Loomx" className="h-9 sm:h-11 w-auto object-contain" />
+            <img src="/images/logo-white.png" alt="Loomx" className="h-9 sm:h-11 w-auto object-contain" />
             <p className="font-serif italic text-xl text-[#D2F836]">
               Wear your song. Share it with your favorite people.
             </p>
