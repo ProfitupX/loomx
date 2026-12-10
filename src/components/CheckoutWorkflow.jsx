@@ -184,8 +184,6 @@ export default function CheckoutWorkflow({
 
       setConfirmedOrder({
         orderId: orderCode,
-        tapCode: orderCode,
-        defaultPin: customer.phone.replace(/\D/g, '').slice(-4) || '1234',
         createdAt: new Date().toLocaleString('en-IN', {
           dateStyle: 'medium',
           timeStyle: 'short',
@@ -675,22 +673,18 @@ export default function CheckoutWorkflow({
                   </div>
                 </div>
 
-                {/* Personal Tap Portal Link Card */}
+                {/* Common Song Portal Link Card */}
                 <div className="rounded-2xl border border-[#5E33B8]/25 bg-[#EFE7FA] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-[#5E33B8]">
-                      Your Personal Song Portal Link (Edit PIN: {confirmedOrder.defaultPin})
+                      Want to scan or change your tee song later?
                     </p>
-                    <p className="text-xs text-[#141218]/75 truncate mt-0.5">
-                      {typeof window !== 'undefined'
-                        ? `${window.location.origin}/t/${confirmedOrder.tapCode}`
-                        : `/t/${confirmedOrder.tapCode}`}
+                    <p className="text-xs text-[#141218]/75 mt-0.5">
+                      Use the Loomx Common Song Scanner Portal anytime on your phone.
                     </p>
                   </div>
                   <a
-                    href={`/t/${confirmedOrder.tapCode}`}
-                    target="_blank"
-                    rel="noreferrer"
+                    href="/portal"
                     className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#5E33B8] text-white px-4 py-2 text-xs font-semibold"
                   >
                     Open Song Portal <ExternalLink className="w-3.5 h-3.5" />

@@ -141,37 +141,6 @@ create table if not exists public.faqs (
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.tap_portals (
-  id bigint generated always as identity primary key,
-  tap_code text not null unique,
-  order_id bigint references public.orders(id) on delete set null,
-  owner_name text not null default '',
-  song_title text not null default 'Kanimaa (Retro)',
-  artist text not null default 'Santhosh Narayanan',
-  spotify_url text not null default 'https://open.spotify.com/search/Kanimaa%20Santhosh%20Narayanan',
-  dedication_name text not null default '',
-  dedication_note text not null default '',
-  mood_label text not null default 'Couple Vibe',
-  pin_hash text not null default '',
-  is_claimed boolean not null default false,
-  tap_count integer not null default 0 check (tap_count >= 0),
-  last_tapped_at timestamptz,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-
-create index if not exists idx_tap_portals_code on public.tap_portals (tap_code);
-
-create table if not exists public.portal_vibes (
-  id bigint generated always as identity primary key,
-  portal_id bigint not null references public.tap_portals(id) on delete cascade,
-  sender_name text not null,
-  message text not null,
-  created_at timestamptz not null default now()
-);
-
-create index if not exists idx_portal_vibes_portal_id on public.portal_vibes (portal_id, created_at desc);
-
 -- 4. Enable Row-Level Security (RLS) on ALL public tables
 alter table public.product_settings enable row level security;
 alter table public.product_bundles enable row level security;
@@ -180,13 +149,11 @@ alter table public.song_presets enable row level security;
 alter table public.orders enable row level security;
 alter table public.reviews enable row level security;
 alter table public.faqs enable row level security;
-alter table public.tap_portals enable row level security;
-alter table public.portal_vibes enable row level security;
 
 -- Least-privilege table grants for Data API
 grant usage on schema public to anon, authenticated;
 grant select on public.product_settings, public.product_bundles, public.product_sizes, public.song_presets, public.reviews, public.faqs to anon, authenticated;
-revoke all on public.orders, public.tap_portals, public.portal_vibes from anon, authenticated;
+revoke all on public.orders from anon, authenticated;
 
 -- Public Read Policies (customers can read published storefront data only)
 drop policy if exists "Public read product_settings" on public.product_settings;
@@ -276,17 +243,12 @@ as $$
 declare
   v_code text;
   v_row public.orders;
-  v_pin_digits text;
 begin
   if coalesce(trim(p_customer_name), '') = '' or coalesce(trim(p_customer_phone), '') = '' then
     raise exception 'Customer name and phone are required';
   end if;
 
   v_code := 'LMX-' || lpad((floor(random() * 900000 + 100000))::text, 6, '0');
-  v_pin_digits := right(regexp_replace(trim(p_customer_phone), '\D', '', 'g'), 4);
-  if length(v_pin_digits) < 4 then
-    v_pin_digits := '1234';
-  end if;
 
   insert into public.orders (
     order_code, bundle_slug, bundle_name, qty, size_label,
@@ -317,25 +279,6 @@ begin
   )
   returning * into v_row;
 
-  -- Create unique Tap Portal automatically for this order (default PIN = last 4 digits of phone)
-  insert into public.tap_portals (
-    tap_code, order_id, owner_name, song_title, artist, spotify_url,
-    dedication_name, dedication_note, mood_label, pin_hash, is_claimed
-  ) values (
-    v_code,
-    v_row.id,
-    trim(p_customer_name),
-    coalesce(nullif(trim(p_song_title), ''), 'Kanimaa (Retro)'),
-    'Linked on Loomx',
-    coalesce(nullif(trim(p_spotify_url), ''), 'https://open.spotify.com/search/Kanimaa%20Santhosh%20Narayanan'),
-    coalesce(trim(p_dedication_name), 'Favorite Person'),
-    coalesce(trim(p_dedication_note), 'Tap anytime to play our song.'),
-    'Personal Mix',
-    extensions.crypt(v_pin_digits, extensions.gen_salt('bf')),
-    true
-  )
-  on conflict (tap_code) do nothing;
-
   -- Decrement live stock safely
   update public.product_sizes
   set stock = greatest(stock - greatest(coalesce(p_qty, 1), 1), 0)
@@ -344,7 +287,6 @@ begin
   return jsonb_build_object(
     'id', v_row.id,
     'order_code', v_row.order_code,
-    'tap_code', v_code,
     'created_at', v_row.created_at
   );
 end;
@@ -432,27 +374,7 @@ begin
     'songs', coalesce((select jsonb_agg(sg order by sg.sort_order, sg.id) from public.song_presets sg), '[]'::jsonb),
     'orders', coalesce((select jsonb_agg(o order by o.created_at desc) from public.orders o), '[]'::jsonb),
     'reviews', coalesce((select jsonb_agg(r order by r.created_at desc) from public.reviews r), '[]'::jsonb),
-    'faqs', coalesce((select jsonb_agg(f order by f.sort_order, f.id) from public.faqs f), '[]'::jsonb),
-    'portals', coalesce((
-      select jsonb_agg(
-        jsonb_build_object(
-          'id', p.id,
-          'tap_code', p.tap_code,
-          'order_id', p.order_id,
-          'owner_name', p.owner_name,
-          'song_title', p.song_title,
-          'artist', p.artist,
-          'spotify_url', p.spotify_url,
-          'dedication_name', p.dedication_name,
-          'dedication_note', p.dedication_note,
-          'mood_label', p.mood_label,
-          'is_claimed', p.is_claimed,
-          'tap_count', p.tap_count,
-          'last_tapped_at', p.last_tapped_at,
-          'created_at', p.created_at
-        ) order by p.created_at desc
-      ) from public.tap_portals p
-    ), '[]'::jsonb)
+    'faqs', coalesce((select jsonb_agg(f order by f.sort_order, f.id) from public.faqs f), '[]'::jsonb)
   );
 end;
 $$;
@@ -828,279 +750,6 @@ begin
 end;
 $$;
 
--- 10B. Public & Admin Tap Portal RPCs (Unique ID Song Player Portal)
-create or replace function public.get_tap_portal(p_tap_code text, p_record_tap boolean default true)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare
-  v_portal public.tap_portals;
-  v_vibes jsonb;
-begin
-  select * into v_portal
-  from public.tap_portals
-  where lower(tap_code) = lower(trim(coalesce(p_tap_code, '')));
-
-  if v_portal.id is null then
-    return null;
-  end if;
-
-  if coalesce(p_record_tap, true) then
-    update public.tap_portals
-    set tap_count = tap_count + 1,
-        last_tapped_at = now()
-    where id = v_portal.id
-    returning * into v_portal;
-  end if;
-
-  select coalesce(jsonb_agg(
-    jsonb_build_object(
-      'id', v.id,
-      'sender_name', v.sender_name,
-      'message', v.message,
-      'created_at', v.created_at
-    ) order by v.created_at desc
-  ), '[]'::jsonb)
-  into v_vibes
-  from (
-    select id, sender_name, message, created_at
-    from public.portal_vibes
-    where portal_id = v_portal.id
-    order by created_at desc
-    limit 25
-  ) v;
-
-  return jsonb_build_object(
-    'id', v_portal.id,
-    'tap_code', v_portal.tap_code,
-    'owner_name', v_portal.owner_name,
-    'song_title', v_portal.song_title,
-    'artist', v_portal.artist,
-    'spotify_url', v_portal.spotify_url,
-    'dedication_name', v_portal.dedication_name,
-    'dedication_note', v_portal.dedication_note,
-    'mood_label', v_portal.mood_label,
-    'is_claimed', v_portal.is_claimed,
-    'tap_count', v_portal.tap_count,
-    'last_tapped_at', v_portal.last_tapped_at,
-    'vibes', v_vibes
-  );
-end;
-$$;
-
-create or replace function public.claim_or_update_tap_portal(
-  p_tap_code text,
-  p_pin text default '',
-  p_new_pin text default '',
-  p_owner_name text default '',
-  p_song_title text default '',
-  p_artist text default '',
-  p_spotify_url text default '',
-  p_dedication_name text default '',
-  p_dedication_note text default '',
-  p_mood_label text default 'Couple Vibe'
-)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public, extensions
-as $$
-declare
-  v_portal public.tap_portals;
-  v_final_pin text;
-begin
-  select * into v_portal
-  from public.tap_portals
-  where lower(tap_code) = lower(trim(coalesce(p_tap_code, '')));
-
-  if v_portal.id is null then
-    raise exception 'Portal not found';
-  end if;
-
-  if v_portal.is_claimed then
-    if coalesce(v_portal.pin_hash, '') = '' or extensions.crypt(coalesce(p_pin, ''), v_portal.pin_hash) <> v_portal.pin_hash then
-      raise exception 'Incorrect 4-digit PIN';
-    end if;
-    v_final_pin := nullif(trim(coalesce(p_new_pin, '')), '');
-  else
-    v_final_pin := coalesce(nullif(trim(coalesce(p_new_pin, '')), ''), nullif(trim(coalesce(p_pin, '')), ''));
-    if v_final_pin is null or length(v_final_pin) < 4 then
-      raise exception 'Please set a 4-digit PIN to protect your tee';
-    end if;
-  end if;
-
-  update public.tap_portals
-  set owner_name = coalesce(nullif(trim(p_owner_name), ''), owner_name),
-      song_title = coalesce(nullif(trim(p_song_title), ''), song_title),
-      artist = coalesce(nullif(trim(p_artist), ''), artist),
-      spotify_url = coalesce(trim(p_spotify_url), spotify_url),
-      dedication_name = coalesce(trim(p_dedication_name), dedication_name),
-      dedication_note = coalesce(trim(p_dedication_note), dedication_note),
-      mood_label = coalesce(nullif(trim(p_mood_label), ''), mood_label),
-      pin_hash = case
-        when v_final_pin is not null then extensions.crypt(v_final_pin, extensions.gen_salt('bf'))
-        else pin_hash
-      end,
-      is_claimed = true,
-      updated_at = now()
-  where id = v_portal.id;
-
-  return public.get_tap_portal(v_portal.tap_code, false);
-end;
-$$;
-
-create or replace function public.add_portal_vibe(
-  p_tap_code text,
-  p_sender_name text,
-  p_message text
-)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare
-  v_portal_id bigint;
-  v_vibe public.portal_vibes;
-begin
-  if coalesce(trim(p_sender_name), '') = '' or coalesce(trim(p_message), '') = '' then
-    raise exception 'Name and message are required';
-  end if;
-
-  select id into v_portal_id
-  from public.tap_portals
-  where lower(tap_code) = lower(trim(coalesce(p_tap_code, '')));
-
-  if v_portal_id is null then
-    raise exception 'Portal not found';
-  end if;
-
-  insert into public.portal_vibes (portal_id, sender_name, message)
-  values (v_portal_id, left(trim(p_sender_name), 40), left(trim(p_message), 160))
-  returning * into v_vibe;
-
-  return jsonb_build_object(
-    'id', v_vibe.id,
-    'sender_name', v_vibe.sender_name,
-    'message', v_vibe.message,
-    'created_at', v_vibe.created_at
-  );
-end;
-$$;
-
-create or replace function public.admin_upsert_portal(
-  p_token text,
-  p_id bigint default null,
-  p_tap_code text default '',
-  p_owner_name text default '',
-  p_song_title text default 'Kanimaa (Retro)',
-  p_artist text default 'Santhosh Narayanan',
-  p_spotify_url text default '',
-  p_dedication_name text default '',
-  p_dedication_note text default '',
-  p_mood_label text default 'Couple Vibe',
-  p_new_pin text default '',
-  p_is_claimed boolean default false
-)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public, private, extensions
-as $$
-declare
-  v_code text;
-  v_row public.tap_portals;
-begin
-  perform private.assert_admin(p_token);
-  v_code := coalesce(nullif(upper(trim(p_tap_code)), ''), 'LMX-' || upper(substr(encode(extensions.gen_random_bytes(3), 'hex'), 1, 6)));
-
-  if p_id is null then
-    insert into public.tap_portals (
-      tap_code, owner_name, song_title, artist, spotify_url,
-      dedication_name, dedication_note, mood_label,
-      pin_hash, is_claimed
-    ) values (
-      v_code,
-      coalesce(trim(p_owner_name), ''),
-      coalesce(nullif(trim(p_song_title), ''), 'Kanimaa (Retro)'),
-      coalesce(nullif(trim(p_artist), ''), 'Santhosh Narayanan'),
-      coalesce(trim(p_spotify_url), ''),
-      coalesce(trim(p_dedication_name), ''),
-      coalesce(trim(p_dedication_note), ''),
-      coalesce(nullif(trim(p_mood_label), ''), 'Couple Vibe'),
-      case when nullif(trim(coalesce(p_new_pin, '')), '') is not null
-        then extensions.crypt(trim(p_new_pin), extensions.gen_salt('bf'))
-        else ''
-      end,
-      coalesce(p_is_claimed, false)
-    ) returning * into v_row;
-  else
-    update public.tap_portals
-    set tap_code = v_code,
-        owner_name = coalesce(trim(p_owner_name), ''),
-        song_title = coalesce(nullif(trim(p_song_title), ''), song_title),
-        artist = coalesce(nullif(trim(p_artist), ''), artist),
-        spotify_url = coalesce(trim(p_spotify_url), ''),
-        dedication_name = coalesce(trim(p_dedication_name), ''),
-        dedication_note = coalesce(trim(p_dedication_note), ''),
-        mood_label = coalesce(nullif(trim(p_mood_label), ''), mood_label),
-        pin_hash = case when nullif(trim(coalesce(p_new_pin, '')), '') is not null
-          then extensions.crypt(trim(p_new_pin), extensions.gen_salt('bf'))
-          else pin_hash
-        end,
-        is_claimed = coalesce(p_is_claimed, is_claimed),
-        updated_at = now()
-    where id = p_id
-    returning * into v_row;
-  end if;
-
-  return to_jsonb(v_row) - 'pin_hash';
-end;
-$$;
-
-create or replace function public.admin_batch_create_portals(p_token text, p_count integer default 5)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public, private, extensions
-as $$
-declare
-  i integer;
-  v_code text;
-  v_codes text[] := '{}';
-begin
-  perform private.assert_admin(p_token);
-  for i in 1..least(greatest(coalesce(p_count, 1), 1), 50) loop
-    v_code := 'LMX-' || upper(substr(encode(extensions.gen_random_bytes(3), 'hex'), 1, 6));
-    insert into public.tap_portals (tap_code, is_claimed)
-    values (v_code, false)
-    on conflict (tap_code) do nothing;
-    v_codes := array_append(v_codes, v_code);
-  end loop;
-  return to_jsonb(v_codes);
-end;
-$$;
-
-create or replace function public.admin_delete_portal(p_token text, p_id bigint)
-returns void
-language plpgsql
-security definer
-set search_path = public, private
-as $$
-begin
-  perform private.assert_admin(p_token);
-  delete from public.tap_portals where id = p_id;
-end;
-$$;
-
-grant execute on function
-  public.get_tap_portal(text, boolean),
-  public.claim_or_update_tap_portal(text, text, text, text, text, text, text, text, text, text),
-  public.add_portal_vibe(text, text, text)
-to anon, authenticated;
-
 -- Grant execute on Admin RPCs (all protected inside by private.assert_admin(p_token))
 grant execute on function
   public.admin_login(text),
@@ -1119,10 +768,7 @@ grant execute on function
   public.admin_upsert_review(text, bigint, text, text, text, integer, text, text, boolean),
   public.admin_delete_review(text, bigint),
   public.admin_upsert_faq(text, bigint, text, text, integer, boolean),
-  public.admin_delete_faq(text, bigint),
-  public.admin_upsert_portal(text, bigint, text, text, text, text, text, text, text, text, text, boolean),
-  public.admin_batch_create_portals(text, integer),
-  public.admin_delete_portal(text, bigint)
+  public.admin_delete_faq(text, bigint)
 to anon, authenticated;
 
 -- 11. Idempotent Seed Data (populates initial website catalog cleanly)
@@ -1196,22 +842,3 @@ select 'What is the cloth quality and fit?',
   'Made with 240 GSM 100% combed French Terry cotton in a relaxed, oversized unisex fit—breathable, heavy, and comfortable for everyday wear.',
   5
 where not exists (select 1 from public.faqs where question like 'What is the cloth%');
-
--- Demo Tap Portal (URL: /t/LMX-DEMO, Edit PIN: 1234)
-insert into public.tap_portals (
-  tap_code, owner_name, song_title, artist, spotify_url,
-  dedication_name, dedication_note, mood_label, pin_hash, is_claimed, tap_count
-) values (
-  'LMX-DEMO',
-  'Karthik',
-  'Kanimaa (Retro)',
-  'Santhosh Narayanan',
-  'https://open.spotify.com/search/Kanimaa%20Santhosh%20Narayanan',
-  'Priya',
-  'Tap my tee anytime you want to hear our song.',
-  'Couple Vibe',
-  extensions.crypt('1234', extensions.gen_salt('bf')),
-  true,
-  18
-)
-on conflict (tap_code) do nothing;

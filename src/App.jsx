@@ -37,31 +37,30 @@ import {
 import TapToPlaySimulator from './components/TapToPlaySimulator';
 import CheckoutWorkflow from './components/CheckoutWorkflow';
 import AdminPanel from './components/AdminPanel';
-import TapPortal from './components/TapPortal';
+import NfcScannerPortal from './components/NfcScannerPortal';
 
 function parseRoute() {
-  if (typeof window === 'undefined') return { view: 'product', tapCode: '' };
+  if (typeof window === 'undefined') return 'product';
   const path = window.location.pathname || '/';
   const hash = window.location.hash || '';
 
   if (path === '/admin' || hash === '#admin') {
-    return { view: 'admin', tapCode: '' };
+    return 'admin';
   }
-  const pathTapMatch = path.match(/^\/t\/([^/]+)/i);
-  if (pathTapMatch) {
-    return { view: 'portal', tapCode: decodeURIComponent(pathTapMatch[1]) };
+  if (
+    path === '/portal' ||
+    path === '/scan' ||
+    hash === '#portal' ||
+    hash === '#/portal' ||
+    hash === '#scan'
+  ) {
+    return 'portal';
   }
-  const hashTapMatch = hash.match(/^#\/?t\/([^/]+)/i);
-  if (hashTapMatch) {
-    return { view: 'portal', tapCode: decodeURIComponent(hashTapMatch[1]) };
-  }
-  return { view: 'product', tapCode: '' };
+  return 'product';
 }
 
 export default function App() {
-  const initialRoute = parseRoute();
-  const [view, setView] = useState(initialRoute.view);
-  const [portalCode, setPortalCode] = useState(initialRoute.tapCode);
+  const [view, setView] = useState(() => parseRoute());
   const [isBagOpen, setIsBagOpen] = useState(false);
 
   const [storeSettings, setStoreSettings] = useState(null);
@@ -108,9 +107,8 @@ export default function App() {
     loadStorefront();
     const syncRoute = () => {
       const next = parseRoute();
-      if (next.view === 'admin' || next.view === 'portal') {
-        setView(next.view);
-        setPortalCode(next.tapCode);
+      if (next === 'admin' || next === 'portal') {
+        setView(next);
       }
     };
     window.addEventListener('hashchange', syncRoute);
@@ -167,14 +165,20 @@ export default function App() {
     if (
       window.location.hash === '#admin' ||
       window.location.pathname === '/admin' ||
-      window.location.pathname.startsWith('/t/') ||
-      window.location.hash.startsWith('#t/') ||
-      window.location.hash.startsWith('#/t/')
+      window.location.pathname === '/portal' ||
+      window.location.pathname === '/scan' ||
+      window.location.hash === '#portal' ||
+      window.location.hash === '#scan'
     ) {
       window.history.replaceState(null, '', '/');
     }
-    setPortalCode('');
     setView('product');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goToPortal = () => {
+    window.history.replaceState(null, '', '/#portal');
+    setView('portal');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -188,8 +192,8 @@ export default function App() {
     document.getElementById('buy-configurator')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  if (view === 'portal' && portalCode) {
-    return <TapPortal tapCode={portalCode} onGoToStore={goToProduct} />;
+  if (view === 'portal') {
+    return <NfcScannerPortal songs={songPresets} onBackToStore={goToProduct} />;
   }
 
   if (view === 'admin') {
@@ -274,6 +278,13 @@ export default function App() {
               <a href="#reviews" className="hover:text-[#5E33B8] transition-colors">
                 Reviews
               </a>
+              <button
+                type="button"
+                onClick={goToPortal}
+                className="hover:text-[#5E33B8] transition-colors cursor-pointer"
+              >
+                Song Portal
+              </button>
             </nav>
           ) : (
             <span className="hidden md:inline-block text-sm font-medium text-[#141218]/65">
@@ -949,6 +960,14 @@ export default function App() {
         <div className="max-w-7xl mx-auto pt-6 flex flex-wrap items-center justify-between gap-3 text-xs text-white/75">
           <span>© {new Date().getFullYear()} Loomx® Smartwear. All rights reserved.</span>
           <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={goToPortal}
+              className="underline hover:text-[#D2F836] transition-colors cursor-pointer"
+            >
+              Song Scanner Portal
+            </button>
+            <span>•</span>
             <span>50% Advance UPI + 50% Cash on Delivery</span>
             <button
               type="button"
