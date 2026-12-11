@@ -152,6 +152,8 @@ export default function CheckoutWorkflow({
     try {
       const uploadedUrl = await uploadPaymentScreenshot(screenshotFile, screenshotPreview);
       let orderCode = `LMX-${Math.floor(100000 + Math.random() * 900000)}`;
+      let userCode = orderCode;
+      let defaultPin = customer.phone.replace(/\D/g, '').slice(-4) || '1234';
 
       try {
         const dbResult = await submitCustomerOrder({
@@ -177,6 +179,12 @@ export default function CheckoutWorkflow({
         if (dbResult?.order_code) {
           orderCode = dbResult.order_code;
         }
+        if (dbResult?.user_code) {
+          userCode = dbResult.user_code;
+        }
+        if (dbResult?.default_pin) {
+          defaultPin = dbResult.default_pin;
+        }
         onOrderCreated?.();
       } catch {
         // Fallback if database tables are not created yet
@@ -184,6 +192,8 @@ export default function CheckoutWorkflow({
 
       setConfirmedOrder({
         orderId: orderCode,
+        userCode,
+        defaultPin,
         createdAt: new Date().toLocaleString('en-IN', {
           dateStyle: 'medium',
           timeStyle: 'short',
@@ -673,22 +683,33 @@ export default function CheckoutWorkflow({
                   </div>
                 </div>
 
-                {/* Common Song Portal Link Card */}
+                {/* Auto-Created Account & Personal Share Link Card */}
                 <div className="rounded-2xl border border-[#5E33B8]/25 bg-[#EFE7FA] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-[#5E33B8]">
-                      Want to scan or change your tee song later?
+                      Your Loomx Account is Ready! (PIN: {confirmedOrder.defaultPin})
                     </p>
-                    <p className="text-xs text-[#141218]/75 mt-0.5">
-                      Use the Loomx Common Song Scanner Portal anytime on your phone.
+                    <p className="text-xs text-[#141218]/75 mt-0.5 truncate">
+                      Login with {confirmedOrder.customer.phone} to add Voice Notes, Photos, Video, Digital ID or Song.
+                    </p>
+                    <p className="text-[11px] font-semibold text-[#5E33B8] truncate mt-1">
+                      Share Link: /u/{confirmedOrder.userCode}
                     </p>
                   </div>
-                  <a
-                    href="/portal"
-                    className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#5E33B8] text-white px-4 py-2 text-xs font-semibold"
-                  >
-                    Open Song Portal <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  <div className="flex flex-wrap gap-2 shrink-0">
+                    <a
+                      href="/account"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#5E33B8] text-white px-4 py-2 text-xs font-semibold"
+                    >
+                      Customize My Page <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <a
+                      href="/portal"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white text-[#141218] border border-[#141218]/15 px-3.5 py-2 text-xs font-semibold"
+                    >
+                      Scanner
+                    </a>
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap gap-3 pt-2">

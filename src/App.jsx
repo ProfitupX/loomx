@@ -17,6 +17,7 @@ import {
   Shirt,
   X,
   Lock,
+  User,
 } from 'lucide-react';
 import {
   PRODUCT,
@@ -38,14 +39,27 @@ import TapToPlaySimulator from './components/TapToPlaySimulator';
 import CheckoutWorkflow from './components/CheckoutWorkflow';
 import AdminPanel from './components/AdminPanel';
 import NfcScannerPortal from './components/NfcScannerPortal';
+import UserDashboard from './components/UserDashboard';
+import PublicUserView from './components/PublicUserView';
 
 function parseRoute() {
-  if (typeof window === 'undefined') return 'product';
+  if (typeof window === 'undefined') return { view: 'product', code: '' };
   const path = window.location.pathname || '/';
   const hash = window.location.hash || '';
 
   if (path === '/admin' || hash === '#admin') {
-    return 'admin';
+    return { view: 'admin', code: '' };
+  }
+  if (path === '/account' || path === '/login' || path === '/register' || hash === '#account') {
+    return { view: 'account', code: '' };
+  }
+  const pathUserMatch = path.match(/^\/u\/([^/]+)/i);
+  if (pathUserMatch) {
+    return { view: 'user_view', code: decodeURIComponent(pathUserMatch[1]) };
+  }
+  const hashUserMatch = hash.match(/^#\/?u\/([^/]+)/i);
+  if (hashUserMatch) {
+    return { view: 'user_view', code: decodeURIComponent(hashUserMatch[1]) };
   }
   if (
     path === '/portal' ||
@@ -54,13 +68,15 @@ function parseRoute() {
     hash === '#/portal' ||
     hash === '#scan'
   ) {
-    return 'portal';
+    return { view: 'portal', code: '' };
   }
-  return 'product';
+  return { view: 'product', code: '' };
 }
 
 export default function App() {
-  const [view, setView] = useState(() => parseRoute());
+  const initialRoute = parseRoute();
+  const [view, setView] = useState(initialRoute.view);
+  const [publicUserCode, setPublicUserCode] = useState(initialRoute.code);
   const [isBagOpen, setIsBagOpen] = useState(false);
 
   const [storeSettings, setStoreSettings] = useState(null);
@@ -107,8 +123,9 @@ export default function App() {
     loadStorefront();
     const syncRoute = () => {
       const next = parseRoute();
-      if (next === 'admin' || next === 'portal') {
-        setView(next);
+      if (next.view !== 'product') {
+        setView(next.view);
+        setPublicUserCode(next.code);
       }
     };
     window.addEventListener('hashchange', syncRoute);
@@ -162,17 +179,24 @@ export default function App() {
   };
 
   const goToProduct = () => {
-    if (
-      window.location.hash === '#admin' ||
-      window.location.pathname === '/admin' ||
-      window.location.pathname === '/portal' ||
-      window.location.pathname === '/scan' ||
-      window.location.hash === '#portal' ||
-      window.location.hash === '#scan'
-    ) {
+    if (window.location.pathname !== '/' || window.location.hash) {
       window.history.replaceState(null, '', '/');
     }
+    setPublicUserCode('');
     setView('product');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goToAccount = () => {
+    window.history.replaceState(null, '', '/#account');
+    setView('account');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goToPublicUser = (code) => {
+    window.history.replaceState(null, '', `/u/${code}`);
+    setPublicUserCode(code);
+    setView('user_view');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -191,6 +215,25 @@ export default function App() {
   const scrollToConfigurator = () => {
     document.getElementById('buy-configurator')?.scrollIntoView({ behavior: 'smooth' });
   };
+
+  if (view === 'user_view' && publicUserCode) {
+    return (
+      <PublicUserView
+        userCode={publicUserCode}
+        onGoToStore={goToProduct}
+        onGoToAccount={goToAccount}
+      />
+    );
+  }
+
+  if (view === 'account') {
+    return (
+      <UserDashboard
+        onBackToStore={goToProduct}
+        onOpenPublicView={goToPublicUser}
+      />
+    );
+  }
 
   if (view === 'portal') {
     return <NfcScannerPortal songs={songPresets} onBackToStore={goToProduct} />;
@@ -292,7 +335,16 @@ export default function App() {
             </span>
           )}
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={goToAccount}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#141218]/20 bg-white hover:border-[#5E33B8] px-3 sm:px-3.5 py-2 text-xs font-semibold transition cursor-pointer"
+              aria-label="My Tee Account"
+            >
+              <User className="w-4 h-4 text-[#5E33B8]" />
+              <span className="hidden sm:inline">My Tee</span>
+            </button>
             <button
               type="button"
               onClick={() => setIsBagOpen(true)}
@@ -959,7 +1011,15 @@ export default function App() {
         </div>
         <div className="max-w-7xl mx-auto pt-6 flex flex-wrap items-center justify-between gap-3 text-xs text-white/75">
           <span>© {new Date().getFullYear()} Loomx® Smartwear. All rights reserved.</span>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={goToAccount}
+              className="underline hover:text-[#D2F836] transition-colors cursor-pointer"
+            >
+              User Login / Register
+            </button>
+            <span>•</span>
             <button
               type="button"
               onClick={goToPortal}

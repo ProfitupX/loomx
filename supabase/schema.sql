@@ -141,6 +141,48 @@ create table if not exists public.faqs (
   created_at timestamptz not null default now()
 );
 
+-- 3B. User Accounts & Custom Share Profiles (Mobile + 4-Digit PIN)
+create table if not exists public.user_profiles (
+  id bigint generated always as identity primary key,
+  unique_code text not null unique,
+  mobile text not null unique,
+  pin_hash text not null,
+  order_id bigint references public.orders(id) on delete set null,
+  display_name text not null default '',
+  tagline text not null default '',
+  avatar_url text not null default '',
+  template_mode text not null default 'song'
+    check (template_mode in ('single_link', 'song', 'voice_note', 'photo_album', 'video', 'digital_id', 'all_in_one')),
+  theme_id text not null default 'afterglow'
+    check (theme_id in ('afterglow', 'midnight', 'rose', 'sand')),
+  auto_redirect_url text not null default '',
+  auto_redirect_label text not null default '',
+  song_title text not null default '',
+  song_artist text not null default '',
+  spotify_url text not null default '',
+  voice_note_url text not null default '',
+  voice_note_caption text not null default '',
+  video_url text not null default '',
+  video_caption text not null default '',
+  photos jsonb not null default '[]'::jsonb,
+  digital_id jsonb not null default '{}'::jsonb,
+  custom_links jsonb not null default '[]'::jsonb,
+  view_count integer not null default 0 check (view_count >= 0),
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_user_profiles_code on public.user_profiles (unique_code);
+create index if not exists idx_user_profiles_mobile on public.user_profiles (mobile);
+
+create table if not exists private.user_sessions (
+  token text primary key,
+  user_id bigint not null references public.user_profiles(id) on delete cascade,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+
 -- 4. Enable Row-Level Security (RLS) on ALL public tables
 alter table public.product_settings enable row level security;
 alter table public.product_bundles enable row level security;
@@ -149,11 +191,12 @@ alter table public.song_presets enable row level security;
 alter table public.orders enable row level security;
 alter table public.reviews enable row level security;
 alter table public.faqs enable row level security;
+alter table public.user_profiles enable row level security;
 
 -- Least-privilege table grants for Data API
 grant usage on schema public to anon, authenticated;
 grant select on public.product_settings, public.product_bundles, public.product_sizes, public.song_presets, public.reviews, public.faqs to anon, authenticated;
-revoke all on public.orders from anon, authenticated;
+revoke all on public.orders, public.user_profiles from anon, authenticated;
 
 -- Public Read Policies (customers can read published storefront data only)
 drop policy if exists "Public read product_settings" on public.product_settings;
@@ -180,20 +223,111 @@ drop policy if exists "Public read published faqs" on public.faqs;
 create policy "Public read published faqs" on public.faqs
   for select to anon, authenticated using (is_published = true);
 
--- 5. Storage Bucket for Customer UPI Payment Screenshots
+-- 5. Storage Buckets (Payment Proofs + User Media: Voice Notes, Photos, Videos)
 insert into storage.buckets (id, name, public)
 values ('payment-proofs', 'payment-proofs', true)
+on conflict (id) do nothing;
+
+insert into storage.buckets (id, name, public)
+values ('user-media', 'user-media', true)
 on conflict (id) do nothing;
 
 drop policy if exists "Public upload payment proofs" on storage.objects;
 create policy "Public upload payment proofs" on storage.objects
   for insert to anon, authenticated
-  with check (bucket_id = 'payment-proofs');
+  with check (bucket_id in ('payment-proofs', 'user-media'));
 
 drop policy if exists "Public view payment proofs" on storage.objects;
 create policy "Public view payment proofs" on storage.objects
   for select to anon, authenticated
-  using (bucket_id = 'payment-proofs');
+  using (bucket_id in ('payment-proofs', 'user-media'));
+
+-- 5B. Helper: Normalize Indian 10-digit mobile & ensure user account + unique share link
+create or replace function private.normalize_mobile(p_phone text)
+returns text
+language plpgsql
+immutable
+as $$
+declare
+  v_digits text;
+begin
+  v_digits := regexp_replace(coalesce(p_phone, ''), '\D', '', 'g');
+  if length(v_digits) >= 10 then
+    return right(v_digits, 10);
+  end if;
+  return v_digits;
+end;
+$$;
+
+create or replace function private.ensure_user_account(
+  p_phone text,
+  p_name text default '',
+  p_order_id bigint default null,
+  p_preferred_code text default '',
+  p_song_title text default '',
+  p_spotify_url text default '',
+  p_dedication_note text default ''
+)
+returns public.user_profiles
+language plpgsql
+security definer
+set search_path = public, private, extensions
+as $$
+declare
+  v_mobile text;
+  v_pin text;
+  v_code text;
+  v_existing public.user_profiles;
+  v_created public.user_profiles;
+begin
+  v_mobile := private.normalize_mobile(p_phone);
+  if length(v_mobile) < 6 then
+    raise exception 'Valid mobile number is required';
+  end if;
+
+  select * into v_existing from public.user_profiles where mobile = v_mobile;
+  if v_existing.id is not null then
+    if p_order_id is not null and v_existing.order_id is null then
+      update public.user_profiles set order_id = p_order_id, updated_at = now()
+      where id = v_existing.id
+      returning * into v_existing;
+    end if;
+    return v_existing;
+  end if;
+
+  v_pin := right(v_mobile, 4);
+  v_code := coalesce(
+    nullif(upper(trim(p_preferred_code)), ''),
+    'LMX-' || upper(substr(encode(extensions.gen_random_bytes(3), 'hex'), 1, 6))
+  );
+  while exists (select 1 from public.user_profiles where unique_code = v_code) loop
+    v_code := 'LMX-' || upper(substr(encode(extensions.gen_random_bytes(3), 'hex'), 1, 6));
+  end loop;
+
+  insert into public.user_profiles (
+    unique_code, mobile, pin_hash, order_id, display_name, tagline,
+    template_mode, theme_id, song_title, song_artist, spotify_url,
+    auto_redirect_url, auto_redirect_label
+  ) values (
+    v_code,
+    v_mobile,
+    extensions.crypt(v_pin, extensions.gen_salt('bf')),
+    p_order_id,
+    coalesce(nullif(trim(p_name), ''), 'Loomx Member'),
+    coalesce(trim(p_dedication_note), ''),
+    case when nullif(trim(p_spotify_url), '') is not null then 'song' else 'all_in_one' end,
+    'afterglow',
+    coalesce(nullif(trim(p_song_title), ''), 'Kanimaa (Retro)'),
+    'Loomx Smartwear',
+    coalesce(nullif(trim(p_spotify_url), ''), 'https://open.spotify.com/search/Kanimaa%20Santhosh%20Narayanan'),
+    coalesce(trim(p_spotify_url), ''),
+    coalesce(nullif(trim(p_song_title), ''), 'Open Link')
+  )
+  returning * into v_created;
+
+  return v_created;
+end;
+$$;
 
 -- 6. Helper: Verify Admin Session Token
 create or replace function private.assert_admin(p_token text)
@@ -243,6 +377,7 @@ as $$
 declare
   v_code text;
   v_row public.orders;
+  v_user public.user_profiles;
 begin
   if coalesce(trim(p_customer_name), '') = '' or coalesce(trim(p_customer_phone), '') = '' then
     raise exception 'Customer name and phone are required';
@@ -279,6 +414,17 @@ begin
   )
   returning * into v_row;
 
+  -- Auto-create user account + unique share URL (default 4-digit PIN = last 4 digits of phone)
+  v_user := private.ensure_user_account(
+    v_row.customer_phone,
+    v_row.customer_name,
+    v_row.id,
+    v_row.order_code,
+    v_row.song_title,
+    v_row.spotify_url,
+    v_row.dedication_note
+  );
+
   -- Decrement live stock safely
   update public.product_sizes
   set stock = greatest(stock - greatest(coalesce(p_qty, 1), 1), 0)
@@ -287,6 +433,8 @@ begin
   return jsonb_build_object(
     'id', v_row.id,
     'order_code', v_row.order_code,
+    'user_code', v_user.unique_code,
+    'default_pin', right(v_user.mobile, 4),
     'created_at', v_row.created_at
   );
 end;
@@ -374,7 +522,11 @@ begin
     'songs', coalesce((select jsonb_agg(sg order by sg.sort_order, sg.id) from public.song_presets sg), '[]'::jsonb),
     'orders', coalesce((select jsonb_agg(o order by o.created_at desc) from public.orders o), '[]'::jsonb),
     'reviews', coalesce((select jsonb_agg(r order by r.created_at desc) from public.reviews r), '[]'::jsonb),
-    'faqs', coalesce((select jsonb_agg(f order by f.sort_order, f.id) from public.faqs f), '[]'::jsonb)
+    'faqs', coalesce((select jsonb_agg(f order by f.sort_order, f.id) from public.faqs f), '[]'::jsonb),
+    'users', coalesce((
+      select jsonb_agg(to_jsonb(u) - 'pin_hash' order by u.created_at desc)
+      from public.user_profiles u
+    ), '[]'::jsonb)
   );
 end;
 $$;
@@ -457,6 +609,18 @@ begin
     returning * into v_row;
   end if;
 
+  if length(coalesce(trim(p_customer_phone), '')) >= 6 then
+    perform private.ensure_user_account(
+      v_row.customer_phone,
+      v_row.customer_name,
+      v_row.id,
+      v_row.order_code,
+      v_row.song_title,
+      v_row.spotify_url,
+      v_row.dedication_note
+    );
+  end if;
+
   return v_row;
 end;
 $$;
@@ -507,6 +671,18 @@ begin
       updated_at = now()
   where id = 1
   returning * into v_row;
+  if length(coalesce(trim(p_customer_phone), '')) >= 6 then
+    perform private.ensure_user_account(
+      v_row.customer_phone,
+      v_row.customer_name,
+      v_row.id,
+      v_row.order_code,
+      v_row.song_title,
+      v_row.spotify_url,
+      v_row.dedication_note
+    );
+  end if;
+
   return v_row;
 end;
 $$;
@@ -550,6 +726,18 @@ begin
     where id = p_id
     returning * into v_row;
   end if;
+  if length(coalesce(trim(p_customer_phone), '')) >= 6 then
+    perform private.ensure_user_account(
+      v_row.customer_phone,
+      v_row.customer_name,
+      v_row.id,
+      v_row.order_code,
+      v_row.song_title,
+      v_row.spotify_url,
+      v_row.dedication_note
+    );
+  end if;
+
   return v_row;
 end;
 $$;
@@ -594,6 +782,18 @@ begin
     where id = p_id
     returning * into v_row;
   end if;
+  if length(coalesce(trim(p_customer_phone), '')) >= 6 then
+    perform private.ensure_user_account(
+      v_row.customer_phone,
+      v_row.customer_name,
+      v_row.id,
+      v_row.order_code,
+      v_row.song_title,
+      v_row.spotify_url,
+      v_row.dedication_note
+    );
+  end if;
+
   return v_row;
 end;
 $$;
@@ -644,6 +844,18 @@ begin
     where id = p_id
     returning * into v_row;
   end if;
+  if length(coalesce(trim(p_customer_phone), '')) >= 6 then
+    perform private.ensure_user_account(
+      v_row.customer_phone,
+      v_row.customer_name,
+      v_row.id,
+      v_row.order_code,
+      v_row.song_title,
+      v_row.spotify_url,
+      v_row.dedication_note
+    );
+  end if;
+
   return v_row;
 end;
 $$;
@@ -691,6 +903,18 @@ begin
     where id = p_id
     returning * into v_row;
   end if;
+  if length(coalesce(trim(p_customer_phone), '')) >= 6 then
+    perform private.ensure_user_account(
+      v_row.customer_phone,
+      v_row.customer_name,
+      v_row.id,
+      v_row.order_code,
+      v_row.song_title,
+      v_row.spotify_url,
+      v_row.dedication_note
+    );
+  end if;
+
   return v_row;
 end;
 $$;
@@ -734,6 +958,18 @@ begin
     where id = p_id
     returning * into v_row;
   end if;
+  if length(coalesce(trim(p_customer_phone), '')) >= 6 then
+    perform private.ensure_user_account(
+      v_row.customer_phone,
+      v_row.customer_name,
+      v_row.id,
+      v_row.order_code,
+      v_row.song_title,
+      v_row.spotify_url,
+      v_row.dedication_note
+    );
+  end if;
+
   return v_row;
 end;
 $$;
@@ -749,6 +985,404 @@ begin
   delete from public.faqs where id = p_id;
 end;
 $$;
+
+-- 10B. User Auth, Profile Editor & Public Share Link RPCs
+create or replace function private.assert_user(p_token text)
+returns bigint
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+declare
+  v_uid bigint;
+begin
+  select user_id into v_uid
+  from private.user_sessions
+  where token = p_token
+    and expires_at > now();
+
+  if v_uid is null then
+    raise exception 'Unauthorized: Please sign in with your mobile & 4-digit PIN';
+  end if;
+  return v_uid;
+end;
+$$;
+
+create or replace function public.user_register(
+  p_mobile text,
+  p_pin text,
+  p_display_name text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, private, extensions
+as $$
+declare
+  v_mobile text;
+  v_pin text;
+  v_code text;
+  v_user public.user_profiles;
+  v_token text;
+begin
+  v_mobile := private.normalize_mobile(p_mobile);
+  v_pin := trim(coalesce(p_pin, ''));
+
+  if length(v_mobile) < 10 then
+    raise exception 'Enter a valid 10-digit mobile number';
+  end if;
+  if v_pin !~ '^\d{4}$' then
+    raise exception 'PIN must be exactly 4 digits';
+  end if;
+  if exists (select 1 from public.user_profiles where mobile = v_mobile) then
+    raise exception 'Account already exists for this mobile number. Please sign in.';
+  end if;
+
+  v_code := 'LMX-' || upper(substr(encode(extensions.gen_random_bytes(3), 'hex'), 1, 6));
+  while exists (select 1 from public.user_profiles where unique_code = v_code) loop
+    v_code := 'LMX-' || upper(substr(encode(extensions.gen_random_bytes(3), 'hex'), 1, 6));
+  end loop;
+
+  insert into public.user_profiles (
+    unique_code, mobile, pin_hash, display_name,
+    template_mode, theme_id, song_title, song_artist, spotify_url
+  ) values (
+    v_code,
+    v_mobile,
+    extensions.crypt(v_pin, extensions.gen_salt('bf')),
+    coalesce(nullif(trim(p_display_name), ''), 'Loomx Member'),
+    'song',
+    'afterglow',
+    'Kanimaa (Retro)',
+    'Santhosh Narayanan',
+    'https://open.spotify.com/search/Kanimaa%20Santhosh%20Narayanan'
+  )
+  returning * into v_user;
+
+  v_token := encode(extensions.gen_random_bytes(32), 'hex');
+  insert into private.user_sessions (token, user_id, expires_at)
+  values (v_token, v_user.id, now() + interval '7 days');
+
+  return jsonb_build_object(
+    'token', v_token,
+    'profile', to_jsonb(v_user) - 'pin_hash'
+  );
+end;
+$$;
+
+create or replace function public.user_login(
+  p_mobile text,
+  p_pin text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, private, extensions
+as $$
+declare
+  v_mobile text;
+  v_user public.user_profiles;
+  v_token text;
+begin
+  v_mobile := private.normalize_mobile(p_mobile);
+
+  select * into v_user from public.user_profiles where mobile = v_mobile;
+  if v_user.id is null or extensions.crypt(coalesce(trim(p_pin), ''), v_user.pin_hash) <> v_user.pin_hash then
+    raise exception 'Invalid mobile number or 4-digit PIN';
+  end if;
+
+  if not v_user.is_active then
+    raise exception 'Account is currently paused. Contact Loomx support.';
+  end if;
+
+  delete from private.user_sessions where expires_at <= now();
+  v_token := encode(extensions.gen_random_bytes(32), 'hex');
+  insert into private.user_sessions (token, user_id, expires_at)
+  values (v_token, v_user.id, now() + interval '7 days');
+
+  return jsonb_build_object(
+    'token', v_token,
+    'profile', to_jsonb(v_user) - 'pin_hash'
+  );
+end;
+$$;
+
+create or replace function public.user_logout(p_token text)
+returns void
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+begin
+  delete from private.user_sessions where token = p_token;
+end;
+$$;
+
+create or replace function public.user_get_my_profile(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+declare
+  v_uid bigint;
+  v_user public.user_profiles;
+begin
+  v_uid := private.assert_user(p_token);
+  select * into v_user from public.user_profiles where id = v_uid;
+  return to_jsonb(v_user) - 'pin_hash';
+end;
+$$;
+
+create or replace function public.user_update_my_profile(
+  p_token text,
+  p_payload jsonb,
+  p_new_pin text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, private, extensions
+as $$
+declare
+  v_uid bigint;
+  v_user public.user_profiles;
+  v_clean_pin text;
+begin
+  v_uid := private.assert_user(p_token);
+  v_clean_pin := trim(coalesce(p_new_pin, ''));
+
+  if v_clean_pin <> '' and v_clean_pin !~ '^\d{4}$' then
+    raise exception 'New PIN must be exactly 4 digits';
+  end if;
+
+  update public.user_profiles
+  set display_name = coalesce(nullif(trim(p_payload->>'display_name'), ''), display_name),
+      tagline = coalesce(p_payload->>'tagline', tagline),
+      avatar_url = coalesce(p_payload->>'avatar_url', avatar_url),
+      template_mode = coalesce(nullif(p_payload->>'template_mode', ''), template_mode),
+      theme_id = coalesce(nullif(p_payload->>'theme_id', ''), theme_id),
+      auto_redirect_url = coalesce(p_payload->>'auto_redirect_url', auto_redirect_url),
+      auto_redirect_label = coalesce(p_payload->>'auto_redirect_label', auto_redirect_label),
+      song_title = coalesce(p_payload->>'song_title', song_title),
+      song_artist = coalesce(p_payload->>'song_artist', song_artist),
+      spotify_url = coalesce(p_payload->>'spotify_url', spotify_url),
+      voice_note_url = coalesce(p_payload->>'voice_note_url', voice_note_url),
+      voice_note_caption = coalesce(p_payload->>'voice_note_caption', voice_note_caption),
+      video_url = coalesce(p_payload->>'video_url', video_url),
+      video_caption = coalesce(p_payload->>'video_caption', video_caption),
+      photos = coalesce(p_payload->'photos', photos),
+      digital_id = coalesce(p_payload->'digital_id', digital_id),
+      custom_links = coalesce(p_payload->'custom_links', custom_links),
+      pin_hash = case
+        when v_clean_pin <> '' then extensions.crypt(v_clean_pin, extensions.gen_salt('bf'))
+        else pin_hash
+      end,
+      updated_at = now()
+  where id = v_uid
+  returning * into v_user;
+
+  return to_jsonb(v_user) - 'pin_hash';
+end;
+$$;
+
+-- Public Stranger Viewer RPC (NEVER returns pin_hash or mobile)
+create or replace function public.get_public_user_profile(
+  p_code text,
+  p_record_view boolean default true
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_user public.user_profiles;
+begin
+  select * into v_user
+  from public.user_profiles
+  where lower(unique_code) = lower(trim(coalesce(p_code, '')))
+    and is_active = true;
+
+  if v_user.id is null then
+    return null;
+  end if;
+
+  if coalesce(p_record_view, true) then
+    update public.user_profiles
+    set view_count = view_count + 1
+    where id = v_user.id
+    returning * into v_user;
+  end if;
+
+  return jsonb_build_object(
+    'unique_code', v_user.unique_code,
+    'display_name', v_user.display_name,
+    'tagline', v_user.tagline,
+    'avatar_url', v_user.avatar_url,
+    'template_mode', v_user.template_mode,
+    'theme_id', v_user.theme_id,
+    'auto_redirect_url', v_user.auto_redirect_url,
+    'auto_redirect_label', v_user.auto_redirect_label,
+    'song_title', v_user.song_title,
+    'song_artist', v_user.song_artist,
+    'spotify_url', v_user.spotify_url,
+    'voice_note_url', v_user.voice_note_url,
+    'voice_note_caption', v_user.voice_note_caption,
+    'video_url', v_user.video_url,
+    'video_caption', v_user.video_caption,
+    'photos', v_user.photos,
+    'digital_id', v_user.digital_id,
+    'custom_links', v_user.custom_links,
+    'view_count', v_user.view_count
+  );
+end;
+$$;
+
+-- 10C. Admin CRUD RPCs for User Accounts & Share Links
+create or replace function public.admin_upsert_user(
+  p_token text,
+  p_id bigint default null,
+  p_mobile text default '',
+  p_pin text default '',
+  p_unique_code text default '',
+  p_display_name text default '',
+  p_tagline text default '',
+  p_template_mode text default 'song',
+  p_theme_id text default 'afterglow',
+  p_auto_redirect_url text default '',
+  p_song_title text default '',
+  p_spotify_url text default '',
+  p_is_active boolean default true
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, private, extensions
+as $$
+declare
+  v_mobile text;
+  v_code text;
+  v_pin text;
+  v_user public.user_profiles;
+begin
+  perform private.assert_admin(p_token);
+  v_mobile := private.normalize_mobile(p_mobile);
+  v_pin := trim(coalesce(p_pin, ''));
+
+  if length(v_mobile) < 10 then
+    raise exception 'Enter a valid 10-digit mobile number';
+  end if;
+
+  if p_id is null then
+    if v_pin = '' then
+      v_pin := right(v_mobile, 4);
+    end if;
+    if v_pin !~ '^\d{4}$' then
+      raise exception 'PIN must be 4 digits';
+    end if;
+
+    v_code := coalesce(
+      nullif(upper(trim(p_unique_code)), ''),
+      'LMX-' || upper(substr(encode(extensions.gen_random_bytes(3), 'hex'), 1, 6))
+    );
+
+    insert into public.user_profiles (
+      unique_code, mobile, pin_hash, display_name, tagline,
+      template_mode, theme_id, auto_redirect_url,
+      song_title, spotify_url, is_active
+    ) values (
+      v_code,
+      v_mobile,
+      extensions.crypt(v_pin, extensions.gen_salt('bf')),
+      coalesce(nullif(trim(p_display_name), ''), 'Loomx Member'),
+      coalesce(trim(p_tagline), ''),
+      coalesce(nullif(p_template_mode, ''), 'song'),
+      coalesce(nullif(p_theme_id, ''), 'afterglow'),
+      coalesce(trim(p_auto_redirect_url), ''),
+      coalesce(nullif(trim(p_song_title), ''), 'Kanimaa (Retro)'),
+      coalesce(trim(p_spotify_url), ''),
+      coalesce(p_is_active, true)
+    ) returning * into v_user;
+  else
+    if v_pin <> '' and v_pin !~ '^\d{4}$' then
+      raise exception 'Reset PIN must be 4 digits';
+    end if;
+
+    update public.user_profiles
+    set mobile = v_mobile,
+        unique_code = coalesce(nullif(upper(trim(p_unique_code)), ''), unique_code),
+        display_name = coalesce(nullif(trim(p_display_name), ''), display_name),
+        tagline = coalesce(p_tagline, tagline),
+        template_mode = coalesce(nullif(p_template_mode, ''), template_mode),
+        theme_id = coalesce(nullif(p_theme_id, ''), theme_id),
+        auto_redirect_url = coalesce(p_auto_redirect_url, auto_redirect_url),
+        song_title = coalesce(p_song_title, song_title),
+        spotify_url = coalesce(p_spotify_url, spotify_url),
+        is_active = coalesce(p_is_active, is_active),
+        pin_hash = case when v_pin <> '' then extensions.crypt(v_pin, extensions.gen_salt('bf')) else pin_hash end,
+        updated_at = now()
+    where id = p_id
+    returning * into v_user;
+  end if;
+
+  return to_jsonb(v_user) - 'pin_hash';
+end;
+$$;
+
+create or replace function public.admin_delete_user(p_token text, p_id bigint)
+returns void
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+begin
+  perform private.assert_admin(p_token);
+  delete from public.user_profiles where id = p_id;
+end;
+$$;
+
+create or replace function public.admin_ensure_order_accounts(p_token text)
+returns integer
+language plpgsql
+security definer
+set search_path = public, private, extensions
+as $$
+declare
+  rec record;
+  v_count integer := 0;
+begin
+  perform private.assert_admin(p_token);
+  for rec in
+    select id, customer_phone, customer_name, order_code, song_title, spotify_url, dedication_note
+    from public.orders
+    order by created_at asc
+  loop
+    if length(private.normalize_mobile(rec.customer_phone)) >= 6 then
+      perform private.ensure_user_account(
+        rec.customer_phone,
+        rec.customer_name,
+        rec.id,
+        rec.order_code,
+        rec.song_title,
+        rec.spotify_url,
+        rec.dedication_note
+      );
+      v_count := v_count + 1;
+    end if;
+  end loop;
+  return v_count;
+end;
+$$;
+
+grant execute on function
+  public.user_register(text, text, text),
+  public.user_login(text, text),
+  public.user_logout(text),
+  public.user_get_my_profile(text),
+  public.user_update_my_profile(text, jsonb, text),
+  public.get_public_user_profile(text, boolean)
+to anon, authenticated;
 
 -- Grant execute on Admin RPCs (all protected inside by private.assert_admin(p_token))
 grant execute on function
@@ -768,7 +1402,10 @@ grant execute on function
   public.admin_upsert_review(text, bigint, text, text, text, integer, text, text, boolean),
   public.admin_delete_review(text, bigint),
   public.admin_upsert_faq(text, bigint, text, text, integer, boolean),
-  public.admin_delete_faq(text, bigint)
+  public.admin_delete_faq(text, bigint),
+  public.admin_upsert_user(text, bigint, text, text, text, text, text, text, text, text, text, text, boolean),
+  public.admin_delete_user(text, bigint),
+  public.admin_ensure_order_accounts(text)
 to anon, authenticated;
 
 -- 11. Idempotent Seed Data (populates initial website catalog cleanly)
@@ -842,3 +1479,24 @@ select 'What is the cloth quality and fit?',
   'Made with 240 GSM 100% combed French Terry cotton in a relaxed, oversized unisex fit—breathable, heavy, and comfortable for everyday wear.',
   5
 where not exists (select 1 from public.faqs where question like 'What is the cloth%');
+
+-- Demo User Account (Mobile: 9876543210, PIN: 3210, Public View: /u/LMX-DEMO)
+insert into public.user_profiles (
+  unique_code, mobile, pin_hash, display_name, tagline,
+  template_mode, theme_id, song_title, song_artist, spotify_url,
+  digital_id, custom_links
+) values (
+  'LMX-DEMO',
+  '9876543210',
+  extensions.crypt('3210', extensions.gen_salt('bf')),
+  'Karthik Raj',
+  'Tap my tee to hear my current vibe',
+  'all_in_one',
+  'afterglow',
+  'Kanimaa (Retro)',
+  'Santhosh Narayanan',
+  'https://open.spotify.com/search/Kanimaa%20Santhosh%20Narayanan',
+  '{"role":"Music Lover • Chennai","instagram":"https://instagram.com","bio":"Sharing songs, moments & vibes."}'::jsonb,
+  '[{"label":"Instagram","url":"https://instagram.com"},{"label":"Spotify Playlist","url":"https://open.spotify.com"}]'::jsonb
+)
+on conflict (mobile) do nothing;

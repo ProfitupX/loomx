@@ -435,3 +435,113 @@ export async function adminDeleteFaq(token, id) {
   });
   if (error) throw new Error(error.message);
 }
+
+/* ============================================================================
+ * USER ACCOUNT AUTH, MEDIA UPLOAD & PUBLIC VIEWER APIs
+ * ============================================================================ */
+
+export async function uploadUserMedia(file, folder = 'general', fallbackDataUrl = '') {
+  try {
+    const ext = (file.name?.split('.').pop() || 'bin').replace(/[^a-zA-Z0-9]/g, '');
+    const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error } = await supabase.storage
+      .from('user-media')
+      .upload(path, file, { cacheControl: '3600', upsert: false });
+
+    if (error) {
+      return fallbackDataUrl;
+    }
+
+    const { data } = supabase.storage.from('user-media').getPublicUrl(path);
+    return data?.publicUrl || fallbackDataUrl;
+  } catch {
+    return fallbackDataUrl;
+  }
+}
+
+export async function userRegister(mobile, pin, displayName = '') {
+  const { data, error } = await supabase.rpc('user_register', {
+    p_mobile: mobile,
+    p_pin: pin,
+    p_display_name: displayName,
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function userLogin(mobile, pin) {
+  const { data, error } = await supabase.rpc('user_login', {
+    p_mobile: mobile,
+    p_pin: pin,
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function userLogout(token) {
+  if (!token) return;
+  await supabase.rpc('user_logout', { p_token: token });
+}
+
+export async function userGetMyProfile(token) {
+  const { data, error } = await supabase.rpc('user_get_my_profile', {
+    p_token: token,
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function userUpdateMyProfile(token, payload, newPin = '') {
+  const { data, error } = await supabase.rpc('user_update_my_profile', {
+    p_token: token,
+    p_payload: payload,
+    p_new_pin: newPin,
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function fetchPublicUserProfile(code, recordView = true) {
+  const { data, error } = await supabase.rpc('get_public_user_profile', {
+    p_code: code,
+    p_record_view: recordView,
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function adminUpsertUser(token, user) {
+  const { data, error } = await supabase.rpc('admin_upsert_user', {
+    p_token: token,
+    p_id: user.id ?? null,
+    p_mobile: user.mobile || '',
+    p_pin: user.pin || '',
+    p_unique_code: user.unique_code || '',
+    p_display_name: user.display_name || '',
+    p_tagline: user.tagline || '',
+    p_template_mode: user.template_mode || 'song',
+    p_theme_id: user.theme_id || 'afterglow',
+    p_auto_redirect_url: user.auto_redirect_url || '',
+    p_song_title: user.song_title || '',
+    p_spotify_url: user.spotify_url || '',
+    p_is_active: user.is_active !== false,
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function adminDeleteUser(token, id) {
+  const { error } = await supabase.rpc('admin_delete_user', {
+    p_token: token,
+    p_id: id,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function adminEnsureOrderAccounts(token) {
+  const { data, error } = await supabase.rpc('admin_ensure_order_accounts', {
+    p_token: token,
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
