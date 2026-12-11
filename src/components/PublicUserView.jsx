@@ -86,6 +86,28 @@ function getYoutubeEmbedUrl(url) {
   return '';
 }
 
+function normalizeRedirectUrl(rawUrl) {
+  const val = (rawUrl || '').trim();
+  if (!val) return '';
+  if (/^https?:\/\//i.test(val)) return val;
+  if (val.startsWith('@')) return `https://instagram.com/${val.slice(1)}`;
+  return `https://${val}`;
+}
+
+function getSingleLinkTarget(profile) {
+  if (!profile) return '';
+  const d = profile.digital_id || {};
+  const firstCustom = Array.isArray(profile.custom_links) ? profile.custom_links[0]?.url : '';
+  const raw =
+    profile.auto_redirect_url ||
+    profile.spotify_url ||
+    firstCustom ||
+    d.instagram ||
+    d.website ||
+    '';
+  return normalizeRedirectUrl(raw);
+}
+
 export default function PublicUserView({ userCode, onGoToStore, onGoToAccount }) {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -150,21 +172,16 @@ export default function PublicUserView({ userCode, onGoToStore, onGoToAccount })
     };
   }, [userCode]);
 
-  // Automatic Single-Link Redirect when mode is 'single_link'
+  const singleLinkTarget = useMemo(() => getSingleLinkTarget(profile), [profile]);
+
+  // Instant Single-Link Auto-Redirect when mode is 'single_link'
   useEffect(() => {
-    if (!profile) return;
-    if (
-      profile.template_mode === 'single_link' &&
-      profile.auto_redirect_url &&
-      /^https?:\/\//i.test(profile.auto_redirect_url.trim())
-    ) {
+    if (!profile || profile.template_mode !== 'single_link') return;
+    if (singleLinkTarget) {
       setRedirectCountdown(1);
-      const timer = setTimeout(() => {
-        window.location.replace(profile.auto_redirect_url.trim());
-      }, 950);
-      return () => clearTimeout(timer);
+      window.location.replace(singleLinkTarget);
     }
-  }, [profile]);
+  }, [profile, singleLinkTarget]);
 
   const theme = THEME_STYLES[profile?.theme_id] || THEME_STYLES.afterglow;
   const spotifyEmbed = useMemo(() => getSpotifyEmbedUrl(profile?.spotify_url), [profile?.spotify_url]);
@@ -236,7 +253,7 @@ export default function PublicUserView({ userCode, onGoToStore, onGoToAccount })
   }
 
   // Single Link Auto-Redirect View
-  if (profile.template_mode === 'single_link' && profile.auto_redirect_url) {
+  if (profile.template_mode === 'single_link' && singleLinkTarget) {
     return (
       <div className={`min-h-screen ${theme.pageBg} flex flex-col items-center justify-center p-6 text-center`}>
         <div className={`w-full max-w-md rounded-[32px] p-8 ${theme.heroBg} lux-card space-y-6`}>
@@ -250,11 +267,11 @@ export default function PublicUserView({ userCode, onGoToStore, onGoToAccount })
               {profile.auto_redirect_label || 'Opening Shared Link...'}
             </h1>
             <p className="text-xs opacity-75">
-              {redirectCountdown ? 'Redirecting automatically...' : 'Tap below to open'}
+              {redirectCountdown ? 'Opening instantly...' : 'Tap below to open'}
             </p>
           </div>
           <a
-            href={profile.auto_redirect_url}
+            href={singleLinkTarget}
             className={`w-full rounded-full py-4 px-6 font-sans font-bold text-sm inline-flex items-center justify-center gap-2 ${theme.ctaBg}`}
           >
             <span>Open Link Now</span>

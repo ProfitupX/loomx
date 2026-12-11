@@ -202,7 +202,16 @@ export default function UserDashboard({ onBackToStore, onOpenPublicView }) {
     if (!profile) return;
     setSaving(true);
     try {
-      const updated = await userUpdateMyProfile(token, profile, newPin);
+      let cleanRedirect = (profile.auto_redirect_url || '').trim();
+      if (cleanRedirect) {
+        if (cleanRedirect.startsWith('@')) {
+          cleanRedirect = `https://instagram.com/${cleanRedirect.slice(1)}`;
+        } else if (!/^https?:\/\//i.test(cleanRedirect)) {
+          cleanRedirect = `https://${cleanRedirect}`;
+        }
+      }
+      const payload = { ...profile, auto_redirect_url: cleanRedirect };
+      const updated = await userUpdateMyProfile(token, payload, newPin);
       setProfile(updated);
       setNewPin('');
       notify('Your page is updated & live!');
@@ -626,9 +635,9 @@ export default function UserDashboard({ onBackToStore, onOpenPublicView }) {
             <div className="space-y-3 text-sm">
               <InputField
                 label="Destination URL"
-                type="url"
+                type="text"
                 value={profile.auto_redirect_url || ''}
-                placeholder="https://instagram.com/your_id"
+                placeholder="instagram.com/your_id or https://open.spotify.com/..."
                 onChange={(v) => setProfile({ ...profile, auto_redirect_url: v })}
               />
               <InputField
