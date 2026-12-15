@@ -45,6 +45,9 @@ import {
   adminUpsertUser,
   adminDeleteUser,
   adminEnsureOrderAccounts,
+  adminListGenesisClaims,
+  adminUpsertGenesisClaim,
+  adminDeleteGenesisClaim,
 } from '../lib/loomxApi';
 
 import { AfterglowAsterisk } from './RetroIllustrations';
@@ -54,6 +57,7 @@ const STORAGE_TOKEN_KEY = 'loomx_admin_session_token';
 const TABS = [
   { id: 'orders', label: 'Orders', icon: Package },
   { id: 'users', label: 'Users & Links', icon: Users },
+  { id: 'genesis', label: 'AR & Genesis', icon: Sparkles },
   { id: 'catalog', label: 'Product & Pricing', icon: Settings },
   { id: 'songs', label: 'Spotify Songs', icon: Music },
   { id: 'reviews', label: 'Reviews', icon: MessageSquare },
@@ -91,6 +95,8 @@ export default function AdminPanel({ onExitAdmin, onDataMutated }) {
 
   const [editingOrder, setEditingOrder] = useState(null);
   const [editingUser, setEditingUser] = useState(null);
+  const [editingGenesis, setEditingGenesis] = useState(null);
+  const [genesisClaims, setGenesisClaims] = useState([]);
   const [editingBundle, setEditingBundle] = useState(null);
   const [editingSize, setEditingSize] = useState(null);
   const [editingSong, setEditingSong] = useState(null);
@@ -109,8 +115,12 @@ export default function AdminPanel({ onExitAdmin, onDataMutated }) {
       if (!activeToken) return;
       setLoading(true);
       try {
-        const res = await adminFetchAll(activeToken);
+        const [res, claimsRes] = await Promise.all([
+          adminFetchAll(activeToken),
+          adminListGenesisClaims(activeToken).catch(() => []),
+        ]);
         setData(res);
+        setGenesisClaims(claimsRes || []);
         setSettingsForm(res.settings);
         setSchemaMissing(false);
       } catch (err) {
@@ -691,6 +701,102 @@ export default function AdminPanel({ onExitAdmin, onDataMutated }) {
                       </div>
                     );
                   })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ==================== TAB 1C: GENESIS 001 AR OWNERSHIP CLAIMS ==================== */}
+        {activeTab === 'genesis' && (
+          <div className="rounded-3xl border border-[#191716]/10 bg-white p-6 lux-card space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-serif text-2xl font-semibold">
+                  GENESIS 001 AR &amp; Secret Ownership Codes ({genesisClaims.length})
+                </h2>
+                <p className="text-xs text-[#191716]/65">
+                  Create unique product-specific secret codes so genuine buyers can verify ownership after scanning their T-shirt in AR.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setEditingGenesis({
+                    claim_code: '',
+                    edition_number: `${String(genesisClaims.length + 1).padStart(3, '0')} / 100`,
+                    collection_name: 'GENESIS 001',
+                    artwork_slug: 'chrome_x',
+                    owner_name: '',
+                    owner_mobile: '',
+                    owner_city: '',
+                    is_claimed: false,
+                    is_active: true,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#191716] hover:bg-[#5E33B8] text-white px-4 py-2 text-xs font-semibold cursor-pointer self-start sm:self-center"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>New Claim Code</span>
+              </button>
+            </div>
+
+            {genesisClaims.length === 0 ? (
+              <div className="rounded-2xl bg-[#FAF6F0] p-5 text-xs text-[#191716]/70">
+                No claim codes loaded yet. Run the updated{' '}
+                <code className="bg-white px-1.5 py-0.5 rounded">supabase/schema.sql</code> in Supabase SQL Editor to seed{' '}
+                <strong>LMX-GEN-001</strong> – <strong>LMX-GEN-005</strong>, or add one here.
+              </div>
+            ) : (
+              <div className="grid md:grid-cols-2 gap-3">
+                {genesisClaims.map((g) => (
+                  <div
+                    key={g.id}
+                    className="rounded-2xl border border-[#191716]/10 bg-[#FAF6F0] p-4 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono font-bold text-sm text-[#5E33B8]">
+                          {g.claim_code}
+                        </span>
+                        <span className="rounded-full bg-white border border-[#191716]/10 px-2 py-0.5 text-[11px] font-semibold">
+                          {g.edition_number}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            g.is_claimed
+                              ? 'bg-[#D2F836] text-[#141218]'
+                              : 'bg-white text-[#141218]/65'
+                          }`}
+                        >
+                          {g.is_claimed ? `Claimed • ${g.owner_name}` : 'Unclaimed'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#191716]/70">
+                        {g.collection_name} • {g.artwork_slug} • {g.ar_scan_count || 0} AR scans
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setEditingGenesis({ ...g })}
+                        className="rounded-lg bg-white border border-[#191716]/15 px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!confirm(`Delete claim code ${g.claim_code}?`)) return;
+                          await adminDeleteGenesisClaim(token, g.id);
+                          await refreshAndSync('Claim code deleted');
+                        }}
+                        className="rounded-lg bg-white border border-red-200 text-red-600 px-2.5 py-1.5 text-xs cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -1616,6 +1722,86 @@ export default function AdminPanel({ onExitAdmin, onDataMutated }) {
               className="w-full rounded-full bg-[#191716] text-white py-3 text-sm font-semibold cursor-pointer"
             >
               Save FAQ
+            </button>
+          </form>
+        </Modal>
+      )}
+
+      {/* Genesis Claim Code Modal */}
+      {editingGenesis && (
+        <Modal
+          title={editingGenesis.id ? `Edit ${editingGenesis.claim_code}` : 'New Genesis Claim Code'}
+          onClose={() => setEditingGenesis(null)}
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await adminUpsertGenesisClaim(token, editingGenesis);
+              setEditingGenesis(null);
+              await refreshAndSync('Genesis claim code saved');
+            }}
+            className="space-y-3 text-sm"
+          >
+            <div className="grid sm:grid-cols-2 gap-3">
+              <Field
+                label="Secret Claim Code (blank = auto)"
+                value={editingGenesis.claim_code || ''}
+                onChange={(v) => setEditingGenesis({ ...editingGenesis, claim_code: v })}
+              />
+              <Field
+                label="Edition Number"
+                value={editingGenesis.edition_number || '001 / 100'}
+                onChange={(v) => setEditingGenesis({ ...editingGenesis, edition_number: v })}
+              />
+              <div>
+                <label className="block text-xs font-medium text-[#191716]/70 mb-1">
+                  Artwork Design
+                </label>
+                <select
+                  value={editingGenesis.artwork_slug || 'chrome_x'}
+                  onChange={(e) =>
+                    setEditingGenesis({ ...editingGenesis, artwork_slug: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-[#191716]/20 bg-[#FAF6EE] px-3 py-2 text-sm"
+                >
+                  <option value="chrome_x">CHROME X (Genesis 001)</option>
+                  <option value="pulse_vinyl">CHROME VINYL</option>
+                  <option value="prism_mono">AURA PRISM</option>
+                  <option value="cyber_crest">LIQUID KNOT</option>
+                </select>
+              </div>
+              <Field
+                label="Owner Name (if claimed)"
+                value={editingGenesis.owner_name || ''}
+                onChange={(v) => setEditingGenesis({ ...editingGenesis, owner_name: v })}
+              />
+              <Field
+                label="Owner Mobile"
+                value={editingGenesis.owner_mobile || ''}
+                onChange={(v) => setEditingGenesis({ ...editingGenesis, owner_mobile: v })}
+              />
+              <Field
+                label="Owner City"
+                value={editingGenesis.owner_city || ''}
+                onChange={(v) => setEditingGenesis({ ...editingGenesis, owner_city: v })}
+              />
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(editingGenesis.is_claimed)}
+                onChange={(e) =>
+                  setEditingGenesis({ ...editingGenesis, is_claimed: e.target.checked })
+                }
+                className="w-4 h-4 accent-[#5E33B8]"
+              />
+              Mark as Claimed
+            </label>
+            <button
+              type="submit"
+              className="w-full rounded-full bg-[#191716] text-white py-3 text-sm font-semibold cursor-pointer"
+            >
+              Save Claim Code
             </button>
           </form>
         </Modal>

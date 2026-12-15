@@ -63,7 +63,10 @@ export default function CheckoutWorkflow({
   const [isVerifying, setIsVerifying] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState(null);
 
-  const activeUpiId = settings?.upi_id || UPI_CONFIG.upiId;
+  const activeUpiId =
+    !settings?.upi_id || settings.upi_id === '8015078755@paytm'
+      ? UPI_CONFIG.upiId
+      : settings.upi_id;
   const activeMerchant = settings?.merchant_name || UPI_CONFIG.merchantName;
 
   const formattedAdvance = Number.isInteger(selectedBundle.advance)
@@ -74,7 +77,7 @@ export default function CheckoutWorkflow({
     : selectedBundle.cod.toFixed(2);
 
   const upiParams = useMemo(() => {
-    const note = `Loomx Smart Tee ${selectedBundle.qty}x Size ${selectedSize.label} 50% Advance`;
+    const note = `LOOMX EDITION 01 PERSONA ${selectedBundle.qty}x Size ${selectedSize.label} Advance`;
     return new URLSearchParams({
       pa: activeUpiId,
       pn: activeMerchant,
@@ -139,15 +142,13 @@ export default function CheckoutWorkflow({
     setErrorMsg('');
 
     if (!screenshotFile) {
-      setErrorMsg('Please upload your 50% UPI payment screenshot to confirm the order.');
+      setErrorMsg('Please upload your UPI advance payment screenshot to confirm the order.');
       return;
     }
 
     setIsVerifying(true);
-    const resolvedSongTitle =
-      selectedSong.id === 'custom-link' ? 'Custom Spotify Song' : selectedSong.title;
-    const resolvedSpotifyUrl =
-      customSpotifyUrl || selectedSong.spotifyUrl || 'Loomx Song Mix';
+    const resolvedSongTitle = 'EDITION 01: PERSONA';
+    const resolvedSpotifyUrl = customSpotifyUrl?.trim() || '';
 
     try {
       const uploadedUrl = await uploadPaymentScreenshot(screenshotFile, screenshotPreview);
@@ -166,8 +167,8 @@ export default function CheckoutWorkflow({
           codAmount: selectedBundle.cod,
           songTitle: resolvedSongTitle,
           spotifyUrl: resolvedSpotifyUrl,
-          dedicationName: dedicationName || 'Favorite Person',
-          dedicationNote: dedicationNote || 'Play this anytime.',
+          dedicationName: dedicationName || 'Wearer',
+          dedicationNote: dedicationNote || 'Tap. Connect. Share.',
           customerName: customer.fullName,
           customerPhone: customer.phone,
           pincode: customer.pincode,
@@ -202,8 +203,8 @@ export default function CheckoutWorkflow({
         size: selectedSize.label,
         songTitle: resolvedSongTitle,
         spotifyUrl: resolvedSpotifyUrl,
-        dedicationName: dedicationName || 'Favorite Person',
-        dedicationNote: dedicationNote || 'Play this anytime.',
+        dedicationName: dedicationName || 'Wearer',
+        dedicationNote: dedicationNote || 'Tap. Connect. Share.',
         customer: { ...customer },
         utrRef: utrRef.trim() || 'Screenshot Verified',
         screenshotName: screenshotFile.name,
@@ -221,14 +222,12 @@ export default function CheckoutWorkflow({
   const whatsappConfirmUrl = useMemo(() => {
     if (!confirmedOrder) return '#';
     const text = [
-      `*LOOMX® ORDER CONFIRMED*`,
+      `*LOOMX // EDITION 01: PERSONA ORDER*`,
       `Order ID: ${confirmedOrder.orderId}`,
       `Pack: ${confirmedOrder.bundle.name} (${confirmedOrder.bundle.qty}x) • Size ${confirmedOrder.size}`,
-      `Song: ${confirmedOrder.songTitle}`,
-      `Spotify Link: ${confirmedOrder.spotifyUrl}`,
-      `For: ${confirmedOrder.dedicationName}`,
-      `50% UPI Paid: ₹${confirmedOrder.advancePaid}`,
-      `50% Cash on Delivery Due: ₹${confirmedOrder.codDue}`,
+      `Tap Link: ${confirmedOrder.spotifyUrl || 'Setup later in My Tee'}`,
+      `UPI Advance Paid: ₹${confirmedOrder.advancePaid}`,
+      `COD Due on Delivery: ₹${confirmedOrder.codDue}`,
       `Address: ${confirmedOrder.customer.fullName}, ${confirmedOrder.customer.address}, ${confirmedOrder.customer.city}, ${confirmedOrder.customer.state} - ${confirmedOrder.customer.pincode} (${confirmedOrder.customer.phone})`,
     ].join('\n');
     return `https://wa.me/918015078755?text=${encodeURIComponent(text)}`;
@@ -258,7 +257,7 @@ export default function CheckoutWorkflow({
         <div className="flex items-center gap-3 text-xs sm:text-sm overflow-x-auto">
           {[
             { label: 'Address', idx: 1 },
-            { label: '50% UPI Pay', idx: 2 },
+            { label: 'UPI Advance', idx: 2 },
             { label: 'Confirmed', idx: 3 },
           ].map((item, i) => {
             const active = stepIndex === item.idx;
@@ -443,7 +442,7 @@ export default function CheckoutWorkflow({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <span className="text-xs font-semibold text-[#15803D] bg-[#1DB954]/12 px-3 py-1 rounded-full">
-                    50% UPI Now + 50% Cash on Delivery
+                    ₹{formattedAdvance} Advance UPI + ₹{formattedCod} Cash on Delivery
                   </span>
                   <h1 className="font-serif text-3xl sm:text-4xl font-semibold mt-3">
                     Pay <span className="italic font-normal">₹{formattedAdvance}</span> via UPI
@@ -653,7 +652,7 @@ export default function CheckoutWorkflow({
                   Thank you, <span className="italic font-normal">{confirmedOrder.customer.fullName}.</span>
                 </h1>
                 <p className="text-sm sm:text-base text-[#191716]/70 max-w-xl">
-                  Order <strong className="text-[#191716]">{confirmedOrder.orderId}</strong> is confirmed. Your Spotify song is being linked before shipping.
+                  Order <strong className="text-[#191716]">{confirmedOrder.orderId}</strong> is confirmed. Your Tap. Connect. Share. tee is being prepared.
                 </p>
 
                 <div className="grid sm:grid-cols-2 gap-4 text-sm">
@@ -664,18 +663,20 @@ export default function CheckoutWorkflow({
                       {confirmedOrder.size}
                     </p>
                     <p className="text-[#15803D] font-semibold">
-                      50% UPI Paid: ₹{confirmedOrder.advancePaid}
+                      UPI Advance Paid: ₹{confirmedOrder.advancePaid}
                     </p>
                     <p className="text-[#191716]/75">
-                      50% Cash on Delivery: ₹{confirmedOrder.codDue}
+                      Cash on Delivery Due: ₹{confirmedOrder.codDue}
                     </p>
                   </div>
 
                   <div className="rounded-2xl border border-[#191716]/10 bg-[#FAF6EE] p-4 space-y-1.5">
-                    <p className="text-xs text-[#191716]/55 font-medium">Linked Song</p>
-                    <p className="font-semibold truncate">{confirmedOrder.songTitle}</p>
+                    <p className="text-xs text-[#191716]/55 font-medium">Tap. Connect. Share.</p>
+                    <p className="font-semibold truncate">
+                      {confirmedOrder.spotifyUrl || 'Configure anytime in My Tee'}
+                    </p>
                     <p className="text-[#191716]/75 truncate">
-                      For: {confirmedOrder.dedicationName}
+                      Wearer: {confirmedOrder.customer.fullName}
                     </p>
                     <p className="text-[#191716]/60 truncate">
                       Ship to: {confirmedOrder.customer.city}, {confirmedOrder.customer.state} ({confirmedOrder.customer.pincode})
@@ -690,7 +691,7 @@ export default function CheckoutWorkflow({
                       Your Loomx Account is Ready! (PIN: {confirmedOrder.defaultPin})
                     </p>
                     <p className="text-xs text-[#141218]/75 mt-0.5 truncate">
-                      Login with {confirmedOrder.customer.phone} to add Voice Notes, Photos, Video, Digital ID or Song.
+                      Login with {confirmedOrder.customer.phone} to edit your Instagram, Digital ID, Voice Notes, Photos or Links.
                     </p>
                     <p className="text-[11px] font-semibold text-[#5E33B8] truncate mt-1">
                       Share Link: /u/{confirmedOrder.userCode}
@@ -775,8 +776,8 @@ function OrderSummarySidebar({
 
       <div className="flex items-center gap-4">
         <img
-          src="/images/tee-back.png"
-          alt="Loomx Smart Tee"
+          src="/images/edition01/cosmic-back.png"
+          alt="LOOMX EDITION 01 PERSONA"
           className="w-16 h-16 rounded-xl object-cover object-top border border-[#191716]/10 shrink-0"
         />
         <div className="min-w-0 flex-1">
@@ -784,7 +785,7 @@ function OrderSummarySidebar({
             {selectedBundle.name} • Size {selectedSize.label}
           </p>
           <p className="text-xs text-[#191716]/60 mt-0.5">
-            {selectedBundle.qty}x Loomx® Spotify Smart Tee
+            {selectedBundle.qty}x LOOMX // EDITION 01: PERSONA
           </p>
         </div>
         <div className="text-right shrink-0">
@@ -796,15 +797,12 @@ function OrderSummarySidebar({
       </div>
 
       <div className="rounded-2xl border border-[#191716]/10 bg-[#FAF6EE] p-4 space-y-1">
-        <p className="text-xs font-medium text-[#15803D]">
-          Selected Song • For {dedicationName || 'Favorite Person'}
+        <p className="text-xs font-medium text-[#5E33B8]">
+          Tap. Connect. Share. Link
         </p>
-        <p className="font-serif italic text-lg text-[#191716] truncate">
-          {selectedSong.id === 'custom-link' ? 'Custom Spotify Song' : selectedSong.title}
+        <p className="font-serif italic text-base text-[#191716] truncate">
+          {customSpotifyUrl?.trim() || 'Set up anytime after delivery in My Tee'}
         </p>
-        {customSpotifyUrl && (
-          <p className="text-xs text-[#191716]/60 truncate">{customSpotifyUrl}</p>
-        )}
       </div>
 
       <div className="space-y-2.5 border-t border-[#191716]/10 pt-4 text-sm">
@@ -824,11 +822,11 @@ function OrderSummarySidebar({
 
       <div className="rounded-2xl bg-[#FAF6EE] border border-[#1DB954]/30 p-4 space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-medium text-[#191716]">50% Pay Now (UPI)</span>
+          <span className="text-sm font-medium text-[#191716]">Advance Pay Now (UPI)</span>
           <span className="font-sans font-bold text-xl text-[#15803D]">₹{formattedAdvance}</span>
         </div>
         <div className="flex items-center justify-between text-xs text-[#191716]/65">
-          <span>50% Cash on Delivery</span>
+          <span>Remaining Cash on Delivery</span>
           <span className="font-semibold text-[#191716]">₹{formattedCod}</span>
         </div>
       </div>

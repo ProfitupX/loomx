@@ -182,3 +182,54 @@ export function RetroGlobeWireframe({ className = 'w-5 h-5', color = 'currentCol
     </svg>
   );
 }
+
+export function WearablePulseBadge({ className = 'w-14 h-14', accent = '#5E33B8', lime = '#D2F836' }) {
+  return (
+    <svg viewBox="0 0 72 72" fill="none" className={className} aria-hidden="true">
+      <circle cx="36" cy="36" r="32" stroke={accent} strokeWidth="1.5" strokeDasharray="5 4" />
+      <circle cx="36" cy="36" r="22" stroke={accent} strokeWidth="1.5" opacity="0.55" />
+      <circle cx="36" cy="36" r="10" fill={lime} stroke="#141218" strokeWidth="1.5" />
+      <path d="M36 4 V14 M36 58 V68 M4 36 H14 M58 36 H68" stroke={accent} strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function OpticPrismGraphic({ className = 'w-14 h-14', stroke = '#141218', accent = '#D2F836' }) {
+  return (
+    <svg viewBox="0 0 72 72" fill="none" className={className} aria-hidden="true">
+      <path d="M10 36 C18 20, 54 20, 62 36 C54 52, 18 52, 10 36 Z" stroke={stroke} strokeWidth="2" />
+      <polygon points="36,18 50,36 36,54 22,36" fill={accent} stroke={stroke} strokeWidth="1.8" />
+      <circle cx="36" cy="36" r="5" fill={stroke} />
+    </svg>
+  );
+}
+
+export function NeuralThreadMark({ className = 'w-14 h-14', stroke = '#5E33B8', dot = '#F451A4' }) {
+  return (
+    <svg viewBox="0 0 72 72" fill="none" className={className} aria-hidden="true">
+      <path d="M12 18 C28 18, 44 54, 60 54" stroke={stroke} strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M12 54 C28 54, 44 18, 60 18" stroke={stroke} strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M12 36 H60" stroke={stroke} strokeWidth="1.4" strokeDasharray="3 3" />
+      <circle cx="36" cy="36" r="5" fill={dot} />
+      <circle cx="12" cy="18" r="3" fill={stroke} />
+      <circle cx="60" cy="54" r="3" fill={stroke} />
+      <circle cx="12" cy="54" r="3" fill={stroke} />
+      <circle cx="60" cy="18" r="3" fill={stroke} />
+    </svg>
+  );
+}
+
+export function ChromeStarburstStamp({ className = 'w-14 h-14', fill = '#D2F836' }) {
+  return (
+    <svg viewBox="0 0 72 72" fill="none" className={className} aria-hidden="true">
+      <path
+        d="M36 4 L42 30 L68 36 L42 42 L36 68 L30 42 L4 36 L30 30 Z"
+        fill={fill}
+        stroke="#141218"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <circle cx="36" cy="36" r="4" fill="#141218" />
+    </svg>
+  );
+}

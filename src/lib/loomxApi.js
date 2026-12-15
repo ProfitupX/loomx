@@ -67,7 +67,7 @@ export async function fetchStorefrontData() {
       };
     }
 
-    const mappedBundles =
+    const rawBundles =
       bundlesRes.data && bundlesRes.data.length > 0
         ? bundlesRes.data.map((b) => ({
             id: b.slug || String(b.id),
@@ -84,6 +84,12 @@ export async function fetchStorefrontData() {
           }))
         : BUNDLES;
 
+    // Guard against legacy pre-Persona DB rows (Spotify/999) until schema.sql is re-run
+    const isLegacyBundles = rawBundles.some(
+      (b) => b.id === 'solo' && (Number(b.price) === 999 || (b.tagline || '').toLowerCase().includes('spotify')),
+    );
+    const mappedBundles = isLegacyBundles ? BUNDLES : rawBundles;
+
     const mappedSizes =
       sizesRes.data && sizesRes.data.length > 0
         ? sizesRes.data.map((s) => ({
@@ -95,7 +101,7 @@ export async function fetchStorefrontData() {
         : SIZES;
 
     const mappedSongs =
-      songsRes.data && songsRes.data.length > 0
+      songsRes.data && songsRes.data.length > 0 && !String(songsRes.data[0]?.title || '').includes('Kanimaa')
         ? songsRes.data.map((s) => ({
             id: s.slug || String(s.id),
             dbId: s.id,
@@ -109,7 +115,9 @@ export async function fetchStorefrontData() {
         : SONG_PRESETS;
 
     const mappedReviews =
-      reviewsRes.data && reviewsRes.data.length > 0
+      reviewsRes.data &&
+      reviewsRes.data.length > 0 &&
+      !reviewsRes.data.some((r) => /spotify|240 gsm|kanimaa/i.test(`${r.quote} ${r.linked_track}`))
         ? reviewsRes.data.map((r) => ({
             dbId: r.id,
             name: r.customer_name,
@@ -122,7 +130,9 @@ export async function fetchStorefrontData() {
         : REVIEWS;
 
     const mappedFaqs =
-      faqsRes.data && faqsRes.data.length > 0
+      faqsRes.data &&
+      faqsRes.data.length > 0 &&
+      !faqsRes.data.some((f) => /spotify|240 gsm|cotton/i.test(`${f.question} ${f.answer}`))
         ? faqsRes.data.map((f) => ({
             dbId: f.id,
             q: f.question,
@@ -130,20 +140,38 @@ export async function fetchStorefrontData() {
           }))
         : FAQS;
 
+    const dbSettings = settingsRes.data;
+    const isLegacySettings =
+      !dbSettings ||
+      String(dbSettings.product_name || '').toLowerCase().includes('spotify') ||
+      dbSettings.upi_id === '8015078755@paytm' ||
+      Number(dbSettings.offer_price) === 999;
+
+    const safeSettings = isLegacySettings
+      ? {
+          brand: PRODUCT.brand,
+          product_name: PRODUCT.name,
+          edition: PRODUCT.edition,
+          subtitle: PRODUCT.subtitle,
+          fabric: '',
+          offer_price: PRODUCT.offerPrice,
+          real_price: PRODUCT.realPrice,
+          upi_id: UPI_CONFIG.upiId,
+          merchant_name: UPI_CONFIG.merchantName,
+          is_drop_live: dbSettings?.is_drop_live ?? true,
+        }
+      : {
+          ...dbSettings,
+          fabric: '',
+          upi_id:
+            !dbSettings.upi_id || dbSettings.upi_id === '8015078755@paytm'
+              ? UPI_CONFIG.upiId
+              : dbSettings.upi_id,
+        };
+
     return {
       isLiveDb: true,
-      settings: settingsRes.data || {
-        brand: PRODUCT.brand,
-        product_name: PRODUCT.name,
-        edition: PRODUCT.edition,
-        subtitle: PRODUCT.subtitle,
-        fabric: PRODUCT.fabric,
-        offer_price: PRODUCT.offerPrice,
-        real_price: PRODUCT.realPrice,
-        upi_id: UPI_CONFIG.upiId,
-        merchant_name: UPI_CONFIG.merchantName,
-        is_drop_live: true,
-      },
+      settings: safeSettings,
       bundles: mappedBundles,
       sizes: mappedSizes,
       songs: mappedSongs,
@@ -544,4 +572,61 @@ export async function adminEnsureOrderAccounts(token) {
   });
   if (error) throw new Error(error.message);
   return data;
+}
+
+// ============================================================================
+// GENESIS 001 AR ARTIFACT & OWNERSHIP VERIFICATION RPCs
+// ============================================================================
+
+export async function verifyGenesisCode(claimCode) {
+  const { data, error } = await supabase.rpc('verify_genesis_code', {
+    p_claim_code: claimCode,
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function claimGenesisArtifact({ claimCode, ownerName, ownerMobile = '', ownerCity = '' }) {
+  const { data, error } = await supabase.rpc('claim_genesis_artifact', {
+    p_claim_code: claimCode,
+    p_owner_name: ownerName,
+    p_owner_mobile: ownerMobile,
+    p_owner_city: ownerCity,
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function adminListGenesisClaims(token) {
+  const { data, error } = await supabase.rpc('admin_list_genesis_claims', {
+    p_token: token,
+  });
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+
+export async function adminUpsertGenesisClaim(token, claim) {
+  const { data, error } = await supabase.rpc('admin_upsert_genesis_claim', {
+    p_token: token,
+    p_id: claim.id ?? null,
+    p_claim_code: claim.claim_code || '',
+    p_edition_number: claim.edition_number || '001 / 100',
+    p_collection_name: claim.collection_name || 'GENESIS 001',
+    p_artwork_slug: claim.artwork_slug || 'chrome_x',
+    p_owner_name: claim.owner_name || '',
+    p_owner_mobile: claim.owner_mobile || '',
+    p_owner_city: claim.owner_city || '',
+    p_is_claimed: Boolean(claim.is_claimed),
+    p_is_active: claim.is_active !== false,
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function adminDeleteGenesisClaim(token, id) {
+  const { error } = await supabase.rpc('admin_delete_genesis_claim', {
+    p_token: token,
+    p_id: id,
+  });
+  if (error) throw new Error(error.message);
 }

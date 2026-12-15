@@ -12,9 +12,11 @@
     "@supabase/supabase-js": "^2.120.0",
     "framer-motion": "^12.4.7",
     "lucide-react": "^0.475.0",
+    "mind-ar": "^1.2.5",
     "qrcode.react": "^4.2.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.9",

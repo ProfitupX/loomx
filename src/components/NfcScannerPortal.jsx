@@ -77,7 +77,7 @@ function decodeNdefRecords(message) {
   return { records, detectedUrl, detectedText, detectedTitle };
 }
 
-export default function NfcScannerPortal({ songs = SONG_PRESETS, onBackToStore }) {
+export default function NfcScannerPortal({ songs = SONG_PRESETS, onBackToStore, onOpenAr }) {
   const [mode, setMode] = useState('scan'); // 'scan' | 'write'
   const isNfcSupported =
     typeof window !== 'undefined' && 'NDEFReader' in window && window.isSecureContext;
@@ -296,31 +296,43 @@ export default function NfcScannerPortal({ songs = SONG_PRESETS, onBackToStore }
             </div>
 
             {/* Mode Tabs */}
-            <div className="inline-flex rounded-full bg-white/80 p-1.5 border border-white gap-1">
-              <button
-                type="button"
-                onClick={() => setMode('scan')}
-                className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
-                  mode === 'scan'
-                    ? 'bg-[#141218] text-white shadow-sm'
-                    : 'text-[#141218]/70 hover:text-[#141218]'
-                }`}
-              >
-                <Radio className="w-4 h-4" />
-                <span>Scan &amp; Read NFC</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('write')}
-                className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
-                  mode === 'write'
-                    ? 'bg-[#5E33B8] text-white shadow-sm'
-                    : 'text-[#141218]/70 hover:text-[#141218]'
-                }`}
-              >
-                <Upload className="w-4 h-4" />
-                <span>Write Song to Tee</span>
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-full bg-white/80 p-1.5 border border-white gap-1">
+                <button
+                  type="button"
+                  onClick={() => setMode('scan')}
+                  className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
+                    mode === 'scan'
+                      ? 'bg-[#141218] text-white shadow-sm'
+                      : 'text-[#141218]/70 hover:text-[#141218]'
+                  }`}
+                >
+                  <Radio className="w-4 h-4" />
+                  <span>Scan &amp; Read NFC</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode('write')}
+                  className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
+                    mode === 'write'
+                      ? 'bg-[#5E33B8] text-white shadow-sm'
+                      : 'text-[#141218]/70 hover:text-[#141218]'
+                  }`}
+                >
+                  <Upload className="w-4 h-4" />
+                  <span>Write Song to Tee</span>
+                </button>
+              </div>
+              {onOpenAr && (
+                <button
+                  type="button"
+                  onClick={onOpenAr}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#141218] hover:bg-[#5E33B8] text-[#D2F836] hover:text-white px-5 py-3 text-xs sm:text-sm font-bold transition cursor-pointer shadow-sm"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>GENESIS 001 AR Camera →</span>
+                </button>
+              )}
             </div>
           </div>
         </section>

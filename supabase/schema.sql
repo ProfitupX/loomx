@@ -33,15 +33,15 @@ on conflict (id) do update
 -- 3. Public Storefront & Operations Tables (Postgres Best Practices)
 create table if not exists public.product_settings (
   id smallint primary key default 1 check (id = 1),
-  brand text not null default 'Loomx®',
-  product_name text not null default 'Loomx® Spotify Smart Tee',
-  edition text not null default '240 GSM Oversized Smartwear',
-  subtitle text not null default 'Tap any phone on the tee to play your Spotify song with your favorite people.',
-  fabric text not null default '240 GSM Heavyweight French Terry Cotton',
-  offer_price numeric(10,2) not null default 999.00 check (offer_price >= 0),
-  real_price numeric(10,2) not null default 1199.00 check (real_price >= 0),
-  upi_id text not null default '8015078755@paytm',
-  merchant_name text not null default 'Loomx Smartwear',
+  brand text not null default 'LOOMX',
+  product_name text not null default 'LOOMX // EDITION 01: PERSONA',
+  edition text not null default 'WEAR • CONNECT • EXPRESS.',
+  subtitle text not null default 'Your wearable digital identity. Tap any smartphone to share your Instagram ID, portfolio, or any personal link in one second.',
+  fabric text not null default '',
+  offer_price numeric(10,2) not null default 599.00 check (offer_price >= 0),
+  real_price numeric(10,2) not null default 999.00 check (real_price >= 0),
+  upi_id text not null default '8015078755@ptsbi',
+  merchant_name text not null default 'LOOMX Smartwear',
   is_drop_live boolean not null default true,
   updated_at timestamptz not null default now()
 );
@@ -1409,13 +1409,47 @@ grant execute on function
 to anon, authenticated;
 
 -- 11. Idempotent Seed Data (populates initial website catalog cleanly)
-insert into public.product_settings (id) values (1) on conflict (id) do nothing;
+insert into public.product_settings (
+  id, brand, product_name, edition, subtitle, fabric, offer_price, real_price, upi_id, merchant_name
+) values (
+  1,
+  'LOOMX',
+  'LOOMX // EDITION 01: PERSONA',
+  'WEAR • CONNECT • EXPRESS.',
+  'Your wearable digital identity. Tap any smartphone to share your Instagram ID, portfolio, or any personal link in one second.',
+  '',
+  599.00,
+  999.00,
+  '8015078755@ptsbi',
+  'LOOMX Smartwear'
+)
+on conflict (id) do update
+  set brand = excluded.brand,
+      product_name = excluded.product_name,
+      edition = excluded.edition,
+      subtitle = excluded.subtitle,
+      fabric = excluded.fabric,
+      offer_price = excluded.offer_price,
+      real_price = excluded.real_price,
+      upi_id = excluded.upi_id,
+      merchant_name = excluded.merchant_name,
+      updated_at = now();
 
 insert into public.product_bundles (slug, name, qty, badge, tagline, price, compare_at, advance, cod, save_text, sort_order) values
-  ('solo', 'Single Tee', 1, 'Most Bought', '1 Smart Tee with your chosen Spotify song', 999, 1199, 499.50, 499.50, 'Save ₹200', 1),
-  ('duo', 'Couple / Bestie Pack', 2, '2 Tees', '2 Smart Tees synced to the same song', 1898, 2398, 949.00, 949.00, 'Save ₹500', 2),
-  ('squad', 'Friends Pack', 3, 'Best Value', '3 Smart Tees with your group playlist', 2697, 3597, 1348.50, 1348.50, 'Save ₹900', 3)
-on conflict (slug) do nothing;
+  ('solo', 'Single Tee', 1, '40% OFF • 1st 10', '1 Persona Edition Tee • Pay ₹299 advance + ₹300 COD', 599, 999, 299.00, 300.00, '40% OFF (Save ₹400)', 1),
+  ('duo', 'Duo Pack', 2, '2 Tees • 43% OFF', '2 Persona Edition Tees • Link different profiles on each', 1148, 1998, 574.00, 574.00, 'Save ₹850', 2),
+  ('squad', 'Crew Trio Pack', 3, '3 Tees • 45% OFF', '3 Persona Edition Tees for creators, friends & teams', 1647, 2997, 824.00, 823.00, 'Save ₹1,350', 3)
+on conflict (slug) do update
+  set name = excluded.name,
+      qty = excluded.qty,
+      badge = excluded.badge,
+      tagline = excluded.tagline,
+      price = excluded.price,
+      compare_at = excluded.compare_at,
+      advance = excluded.advance,
+      cod = excluded.cod,
+      save_text = excluded.save_text,
+      sort_order = excluded.sort_order;
 
 insert into public.product_sizes (label, stock, is_hot, sort_order) values
   ('S', 9, false, 1),
@@ -1500,3 +1534,258 @@ insert into public.user_profiles (
   '[{"label":"Instagram","url":"https://instagram.com"},{"label":"Spotify Playlist","url":"https://open.spotify.com"}]'::jsonb
 )
 on conflict (mobile) do nothing;
+
+-- ============================================================================
+-- 11. GENESIS 001 AR DIGITAL ARTIFACT & OWNERSHIP CLAIM VERIFICATION
+-- ============================================================================
+create table if not exists public.genesis_claims (
+  id bigint generated always as identity primary key,
+  claim_code text not null unique,
+  edition_number text not null default '001 / 100',
+  collection_name text not null default 'GENESIS 001',
+  artwork_slug text not null default 'chrome_x',
+  owner_name text not null default '',
+  owner_mobile text not null default '',
+  owner_city text not null default '',
+  ar_scan_count integer not null default 0 check (ar_scan_count >= 0),
+  is_claimed boolean not null default false,
+  claimed_at timestamptz,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_genesis_claims_code on public.genesis_claims (claim_code);
+
+alter table public.genesis_claims enable row level security;
+revoke all on public.genesis_claims from anon, authenticated;
+
+-- Public verify / AR scan check (NEVER exposes owner_mobile publicly)
+create or replace function public.verify_genesis_code(
+  p_claim_code text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_row public.genesis_claims;
+begin
+  select * into v_row
+  from public.genesis_claims
+  where upper(claim_code) = upper(trim(coalesce(p_claim_code, '')))
+    and is_active = true;
+
+  if v_row.id is null then
+    return jsonb_build_object('valid', false, 'reason', 'Claim code not found');
+  end if;
+
+  update public.genesis_claims
+  set ar_scan_count = ar_scan_count + 1,
+      updated_at = now()
+  where id = v_row.id
+  returning * into v_row;
+
+  return jsonb_build_object(
+    'valid', true,
+    'claim_code', v_row.claim_code,
+    'edition_number', v_row.edition_number,
+    'collection_name', v_row.collection_name,
+    'artwork_slug', v_row.artwork_slug,
+    'is_claimed', v_row.is_claimed,
+    'owner_name', v_row.owner_name,
+    'owner_city', v_row.owner_city,
+    'claimed_at', v_row.claimed_at,
+    'ar_scan_count', v_row.ar_scan_count
+  );
+end;
+$$;
+
+-- Public Genuine Ownership Claim RPC (atomically binds garment secret code to owner)
+create or replace function public.claim_genesis_artifact(
+  p_claim_code text,
+  p_owner_name text,
+  p_owner_mobile text default '',
+  p_owner_city text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_row public.genesis_claims;
+  v_name text;
+begin
+  v_name := trim(coalesce(p_owner_name, ''));
+  if length(v_name) < 2 then
+    raise exception 'Enter your full name to claim ownership';
+  end if;
+
+  select * into v_row
+  from public.genesis_claims
+  where upper(claim_code) = upper(trim(coalesce(p_claim_code, '')))
+    and is_active = true;
+
+  if v_row.id is null then
+    raise exception 'Invalid or inactive garment claim code';
+  end if;
+
+  if v_row.is_claimed then
+    return jsonb_build_object(
+      'valid', true,
+      'already_claimed', true,
+      'claim_code', v_row.claim_code,
+      'edition_number', v_row.edition_number,
+      'collection_name', v_row.collection_name,
+      'artwork_slug', v_row.artwork_slug,
+      'is_claimed', true,
+      'owner_name', v_row.owner_name,
+      'owner_city', v_row.owner_city,
+      'claimed_at', v_row.claimed_at,
+      'ar_scan_count', v_row.ar_scan_count
+    );
+  end if;
+
+  update public.genesis_claims
+  set owner_name = left(v_name, 80),
+      owner_mobile = left(trim(coalesce(p_owner_mobile, '')), 20),
+      owner_city = left(trim(coalesce(p_owner_city, '')), 60),
+      is_claimed = true,
+      claimed_at = now(),
+      ar_scan_count = ar_scan_count + 1,
+      updated_at = now()
+  where id = v_row.id
+  returning * into v_row;
+
+  return jsonb_build_object(
+    'valid', true,
+    'already_claimed', false,
+    'claim_code', v_row.claim_code,
+    'edition_number', v_row.edition_number,
+    'collection_name', v_row.collection_name,
+    'artwork_slug', v_row.artwork_slug,
+    'is_claimed', true,
+    'owner_name', v_row.owner_name,
+    'owner_city', v_row.owner_city,
+    'claimed_at', v_row.claimed_at,
+    'ar_scan_count', v_row.ar_scan_count
+  );
+end;
+$$;
+
+-- Admin Genesis Claims CRUD RPCs
+create or replace function public.admin_list_genesis_claims(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+begin
+  perform private.assert_admin(p_token);
+  return coalesce(
+    (select jsonb_agg(to_jsonb(g) order by g.id desc) from public.genesis_claims g),
+    '[]'::jsonb
+  );
+end;
+$$;
+
+create or replace function public.admin_upsert_genesis_claim(
+  p_token text,
+  p_id bigint default null,
+  p_claim_code text default '',
+  p_edition_number text default '001 / 100',
+  p_collection_name text default 'GENESIS 001',
+  p_artwork_slug text default 'chrome_x',
+  p_owner_name text default '',
+  p_owner_mobile text default '',
+  p_owner_city text default '',
+  p_is_claimed boolean default false,
+  p_is_active boolean default true
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+declare
+  v_code text;
+  v_row public.genesis_claims;
+begin
+  perform private.assert_admin(p_token);
+  v_code := upper(trim(coalesce(p_claim_code, '')));
+  if v_code = '' then
+    v_code := 'LMX-GEN-' || lpad((100 + floor(random() * 900))::int::text, 3, '0');
+  end if;
+
+  if p_id is null then
+    insert into public.genesis_claims (
+      claim_code, edition_number, collection_name, artwork_slug,
+      owner_name, owner_mobile, owner_city, is_claimed, claimed_at, is_active
+    ) values (
+      v_code,
+      coalesce(nullif(trim(p_edition_number), ''), '001 / 100'),
+      coalesce(nullif(trim(p_collection_name), ''), 'GENESIS 001'),
+      coalesce(nullif(trim(p_artwork_slug), ''), 'chrome_x'),
+      trim(coalesce(p_owner_name, '')),
+      trim(coalesce(p_owner_mobile, '')),
+      trim(coalesce(p_owner_city, '')),
+      coalesce(p_is_claimed, false),
+      case when coalesce(p_is_claimed, false) then now() else null end,
+      coalesce(p_is_active, true)
+    )
+    returning * into v_row;
+  else
+    update public.genesis_claims
+    set claim_code = v_code,
+        edition_number = coalesce(nullif(trim(p_edition_number), ''), edition_number),
+        collection_name = coalesce(nullif(trim(p_collection_name), ''), collection_name),
+        artwork_slug = coalesce(nullif(trim(p_artwork_slug), ''), artwork_slug),
+        owner_name = trim(coalesce(p_owner_name, '')),
+        owner_mobile = trim(coalesce(p_owner_mobile, '')),
+        owner_city = trim(coalesce(p_owner_city, '')),
+        is_claimed = coalesce(p_is_claimed, false),
+        claimed_at = case when coalesce(p_is_claimed, false) then coalesce(claimed_at, now()) else null end,
+        is_active = coalesce(p_is_active, true),
+        updated_at = now()
+    where id = p_id
+    returning * into v_row;
+  end if;
+
+  return to_jsonb(v_row);
+end;
+$$;
+
+create or replace function public.admin_delete_genesis_claim(p_token text, p_id bigint)
+returns void
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+begin
+  perform private.assert_admin(p_token);
+  delete from public.genesis_claims where id = p_id;
+end;
+$$;
+
+grant execute on function
+  public.verify_genesis_code(text),
+  public.claim_genesis_artifact(text, text, text, text)
+to anon, authenticated;
+
+grant execute on function
+  public.admin_list_genesis_claims(text),
+  public.admin_upsert_genesis_claim(text, bigint, text, text, text, text, text, text, text, boolean, boolean),
+  public.admin_delete_genesis_claim(text, bigint)
+to anon, authenticated;
+
+-- Seed initial Genesis 001 Secret Garment Claim Codes
+insert into public.genesis_claims (claim_code, edition_number, collection_name, artwork_slug, is_claimed)
+values
+  ('LMX-GEN-001', '001 / 100', 'GENESIS 001', 'chrome_x', false),
+  ('LMX-GEN-002', '002 / 100', 'GENESIS 001', 'chrome_x', false),
+  ('LMX-GEN-003', '003 / 100', 'GENESIS 001', 'pulse_vinyl', false),
+  ('LMX-GEN-004', '004 / 100', 'GENESIS 001', 'prism_mono', false),
+  ('LMX-GEN-005', '005 / 100', 'GENESIS 001', 'cyber_crest', false)
+on conflict (claim_code) do nothing;
