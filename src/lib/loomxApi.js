@@ -114,31 +114,29 @@ export async function fetchStorefrontData() {
           }))
         : SONG_PRESETS;
 
-    const mappedReviews =
-      reviewsRes.data &&
-      reviewsRes.data.length > 0 &&
-      !reviewsRes.data.some((r) => /spotify|240 gsm|kanimaa/i.test(`${r.quote} ${r.linked_track}`))
-        ? reviewsRes.data.map((r) => ({
-            dbId: r.id,
-            name: r.customer_name,
-            city: r.city,
-            tag: r.tag,
-            rating: Number(r.rating),
-            quote: r.quote,
-            track: r.linked_track,
-          }))
-        : REVIEWS;
+    const legacyRegex = /spotify|gsm|fabric|cotton|streetwear|playlist|kanimaa|manasilaayo|kavithaigala|cloth quality/i;
 
-    const mappedFaqs =
-      faqsRes.data &&
-      faqsRes.data.length > 0 &&
-      !faqsRes.data.some((f) => /spotify|240 gsm|cotton/i.test(`${f.question} ${f.answer}`))
-        ? faqsRes.data.map((f) => ({
-            dbId: f.id,
-            q: f.question,
-            a: f.answer,
-          }))
-        : FAQS;
+    const cleanDbReviews = (reviewsRes.data || [])
+      .filter((r) => !legacyRegex.test(`${r.customer_name} ${r.quote} ${r.linked_track}`))
+      .map((r) => ({
+        dbId: r.id,
+        name: r.customer_name,
+        city: r.city,
+        tag: r.tag,
+        rating: Number(r.rating),
+        quote: r.quote,
+        track: r.linked_track,
+      }));
+    const mappedReviews = cleanDbReviews.length > 0 ? cleanDbReviews : REVIEWS;
+
+    const cleanDbFaqs = (faqsRes.data || [])
+      .filter((f) => !legacyRegex.test(`${f.question} ${f.answer}`))
+      .map((f) => ({
+        dbId: f.id,
+        q: f.question,
+        a: f.answer,
+      }));
+    const mappedFaqs = cleanDbFaqs.length > 0 ? cleanDbFaqs : FAQS;
 
     const dbSettings = settingsRes.data;
     const isLegacySettings =

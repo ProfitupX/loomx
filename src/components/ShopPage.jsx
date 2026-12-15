@@ -144,15 +144,15 @@ export default function ShopPage({
               <div className="grid grid-cols-2 gap-3 sm:gap-4 items-end">
                 <div className="rounded-2xl overflow-hidden bg-white/40 backdrop-blur-sm border border-white/60 shadow-lg aspect-[3/4]">
                   <img
-                    src="/images/edition01/cosmic-back.png"
-                    alt="LOOMX Edition 01 Cosmic Back Print"
+                    src="/images/edition01/relaxed-portrait.png"
+                    alt="LOOMX EDITION 01 PERSONA Silhouette"
                     className="w-full h-full object-cover object-top"
                   />
                 </div>
                 <div className="rounded-2xl overflow-hidden bg-white/40 backdrop-blur-sm border border-white/60 shadow-lg aspect-[3/4] translate-y-2 sm:translate-y-4">
                   <img
-                    src="/images/edition01/front-portrait.png"
-                    alt="LOOMX Edition 01 Mint Sleeve Badge Portrait"
+                    src="/images/edition01/cosmic-back.png"
+                    alt="WEAR • CONNECT • EXPRESS Graphic Print"
                     className="w-full h-full object-cover object-top"
                   />
                 </div>
@@ -513,8 +513,8 @@ export default function ShopPage({
             <div className="lg:col-span-4">
               <div className="rounded-2xl overflow-hidden border border-white/25 aspect-[4/3.8] bg-white/10">
                 <img
-                  src="/images/edition01/relaxed-portrait.png"
-                  alt="LOOMX Edition 01 Persona Portrait"
+                  src="/images/edition01/front-portrait.png"
+                  alt="LOOMX Chest Mark and Tap-to-Connect Patch"
                   className="w-full h-full object-cover object-top"
                 />
               </div>

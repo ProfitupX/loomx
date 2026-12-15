@@ -776,7 +776,7 @@ function OrderSummarySidebar({
 
       <div className="flex items-center gap-4">
         <img
-          src="/images/edition01/cosmic-back.png"
+          src="/images/edition01/relaxed-portrait.png"
           alt="LOOMX EDITION 01 PERSONA"
           className="w-16 h-16 rounded-xl object-cover object-top border border-[#191716]/10 shrink-0"
         />

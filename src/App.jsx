@@ -536,7 +536,7 @@ export default function App() {
 
                 <div className="rounded-2xl border border-[#141218]/10 bg-white p-4 flex gap-3.5 items-center">
                   <img
-                    src="/images/edition01/cosmic-back.png"
+                    src="/images/edition01/relaxed-portrait.png"
                     alt="LOOMX EDITION 01 PERSONA"
                     className="w-16 h-20 rounded-xl object-cover object-top shrink-0"
                   />
@@ -635,7 +635,7 @@ export default function App() {
             className="hidden md:flex fixed bottom-5 left-5 z-30 max-w-xs items-center gap-3 rounded-2xl border border-[#141218]/12 bg-white/95 backdrop-blur-md p-3 lux-card"
           >
             <img
-              src="/images/edition01/front-portrait.png"
+              src="/images/edition01/relaxed-portrait.png"
               alt="Recent order"
               className="w-10 h-10 rounded-xl object-cover object-top shrink-0"
             />

@@ -1466,53 +1466,50 @@ insert into public.song_presets (slug, title, artist, duration, mood, spotify_ur
   ('custom-link', 'Your Own Spotify Song', 'Paste any Tamil / English song link', '∞', 'Custom Song', '', 'Paste any Spotify song or playlist link below.', 4)
 on conflict (slug) do nothing;
 
-insert into public.reviews (customer_name, city, tag, rating, quote, linked_track)
-select 'Meera & Siddharth', 'Chennai', 'Couple Pack', 5,
-  'Gifted the second tee on his birthday. He tapped his phone on the tee and Kanimaa started playing on Spotify right away. Best gift ever!',
-  'Song: Kanimaa (Retro)'
-where not exists (select 1 from public.reviews where customer_name = 'Meera & Siddharth');
+delete from public.reviews where quote ~* 'spotify|gsm|fabric|cotton|streetwear|playlist|kanimaa';
+delete from public.faqs where question ~* 'spotify|cloth|song' or answer ~* 'spotify|gsm|cotton|fabric';
 
 insert into public.reviews (customer_name, city, tag, rating, quote, linked_track)
-select 'Karthik Raj', 'Coimbatore', 'Single Tee', 5,
-  '240 GSM cotton feels super soft and thick for daily wear. Washed it twice already and the tap-to-play song still opens in one second.',
-  'Song: Manasilaayo'
+select 'Karthik Raj', 'Coimbatore', 'Edition 01: Persona', 5,
+  'Someone tapped the green sleeve badge at college and my Instagram ID opened straight up on their phone. Clean fit and super sharp back print.',
+  'Instagram Auto-Open'
 where not exists (select 1 from public.reviews where customer_name = 'Karthik Raj');
 
 insert into public.reviews (customer_name, city, tag, rating, quote, linked_track)
-select 'Ananya Verma', 'Bengaluru', 'Friends Pack', 5,
-  'Paying 50% by UPI and 50% Cash on Delivery made ordering super easy. Uploaded the screenshot, got confirmation right away, and delivered in 4 days.',
-  'Song: Nee Kavithaigala'
+select 'Meera & Siddharth', 'Chennai', 'Duo Pack', 5,
+  'Grabbed the ₹599 First-10 launch offer with just ₹299 advance UPI and paid ₹300 on delivery. Updating my Digital ID link takes 5 seconds.',
+  'Digital ID Card'
+where not exists (select 1 from public.reviews where customer_name = 'Meera & Siddharth');
+
+insert into public.reviews (customer_name, city, tag, rating, quote, linked_track)
+select 'Ananya Verma', 'Bengaluru', 'Verified Drop', 5,
+  'Way cooler than giving out paper business cards or spelling out your Instagram handle. One tap on the tee shares everything instantly.',
+  'WEAR • CONNECT • EXPRESS'
 where not exists (select 1 from public.reviews where customer_name = 'Ananya Verma');
 
 insert into public.faqs (question, answer, sort_order)
-select 'How does the Loomx® Smart Tee play a song on a phone?',
-  'Hold the top or back of any iPhone or Android phone near the tee for 1 second. Your selected Spotify song or playlist opens right away on screen—no extra app or battery needed.',
+select 'How does LOOMX // EDITION 01: PERSONA work?',
+  'Tap the top or back of any iPhone or Android smartphone onto the mint sleeve badge for 1 second. Your connected Instagram profile, Digital ID, or custom link opens immediately on their screen—no app needed.',
   1
-where not exists (select 1 from public.faqs where question like 'How does the Loomx%');
+where not exists (select 1 from public.faqs where question like 'How does LOOMX // EDITION 01%');
 
 insert into public.faqs (question, answer, sort_order)
-select 'Can I choose my own Tamil or favorite Spotify song?',
-  'Yes! Pick any trending song preset or paste your own Spotify song or playlist link on this page. It comes pre-linked before shipping, and you can also change it anytime.',
+select 'What can I connect to my Persona Edition tee?',
+  'Anything you want—your Instagram ID, WhatsApp, portfolio, LinkedIn, Digital Contact Card, or custom URL. You can set your initial link during checkout or edit it anytime in My Tee.',
   2
-where not exists (select 1 from public.faqs where question like 'Can I choose my own%');
+where not exists (select 1 from public.faqs where question like 'What can I connect%');
 
 insert into public.faqs (question, answer, sort_order)
-select 'How does 50% Advance UPI + 50% Cash on Delivery work?',
-  'Pay just 50% now using any UPI app (GPay, PhonePe, or Paytm) and upload the payment screenshot to confirm your order. Pay the remaining 50% in cash when the tee reaches your home.',
+select 'How does the First 10 Customers ₹599 Offer + ₹299 Advance work?',
+  'The first 10 buyers get 40% OFF the regular ₹999 price—only ₹599 total. You pay just ₹299 advance now via UPI (uploading your screenshot) and pay the remaining ₹300 in cash at delivery.',
   3
-where not exists (select 1 from public.faqs where question like 'How does 50% Advance%');
+where not exists (select 1 from public.faqs where question like 'How does the First 10 Customers%');
 
 insert into public.faqs (question, answer, sort_order)
-select 'Can I wash this t-shirt normally?',
-  'Yes, 100% wash-safe and sweat-proof. Wash inside-out in cold water and do not iron directly on the back print.',
+select 'Can I wash the tee normally without damaging the sleeve badge?',
+  'Yes! The smart sleeve unit is sealed, sweat-proof, and wash-safe with no battery or charging required. Simply wash inside-out in cold water.',
   4
-where not exists (select 1 from public.faqs where question like 'Can I wash this%');
-
-insert into public.faqs (question, answer, sort_order)
-select 'What is the cloth quality and fit?',
-  'Made with 240 GSM 100% combed French Terry cotton in a relaxed, oversized unisex fit—breathable, heavy, and comfortable for everyday wear.',
-  5
-where not exists (select 1 from public.faqs where question like 'What is the cloth%');
+where not exists (select 1 from public.faqs where question like 'Can I wash the tee normally%');
 
 -- Demo User Account (Mobile: 9876543210, PIN: 3210, Public View: /u/LMX-DEMO)
 insert into public.user_profiles (

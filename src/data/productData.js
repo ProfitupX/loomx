@@ -20,16 +20,16 @@ export const PRODUCT = {
   fit: 'Oversized Unisex Drop',
   images: [
     {
+      id: 'relaxed-portrait',
+      src: '/images/edition01/relaxed-portrait.png',
+      label: 'Studio Fit Look',
+      caption: 'LOOMX // EDITION 01: PERSONA Silhouette',
+    },
+    {
       id: 'cosmic-back',
       src: '/images/edition01/cosmic-back.png',
       label: 'Cosmic Back Print',
       caption: 'WEAR • CONNECT • EXPRESS Graphic Print',
-    },
-    {
-      id: 'front-portrait',
-      src: '/images/edition01/front-portrait.png',
-      label: 'Front & Sleeve Badge',
-      caption: 'LOOMX Chest Mark + Tap-to-Connect Patch',
     },
     {
       id: 'sleeve-patch',
@@ -38,10 +38,10 @@ export const PRODUCT = {
       caption: 'One-Tap Smart Sleeve Badge',
     },
     {
-      id: 'relaxed-portrait',
-      src: '/images/edition01/relaxed-portrait.png',
-      label: 'Studio Fit Look',
-      caption: 'LOOMX // EDITION 01: PERSONA Silhouette',
+      id: 'front-portrait',
+      src: '/images/edition01/front-portrait.png',
+      label: 'Front & Sleeve Badge',
+      caption: 'LOOMX Chest Mark + Tap-to-Connect Patch',
     },
   ],
 };
